@@ -4,7 +4,6 @@
       (applyFilters)="search()"
       [chips]="chips()"
       [activeCount]="chips().length"
-      [context]="fixedClass ? '' : monthLabel()"
       (removeFilter)="removeFilter($event)"
       (clearFilters)="resetFilters()"
     >
@@ -38,12 +37,7 @@
     </app-filter-panel>
   }
   <section class="surface data-panel presencas-panel" aria-label="Frequência dos alunos">
-    <app-list-header
-      title="Frequência dos alunos"
-      [count]="roster().length"
-      singular="aluno"
-      plural="alunos"
-    />
+    <p class="attendance-period">{{ monthLabel() }}</p>
     <app-feedback [message]="message()" [error]="isError()" />
     <div class="presencas-legend" aria-label="Legenda">
       <span><i class="status-dot is-present"></i>Presente</span
@@ -67,7 +61,7 @@
             <tr>
               <th scope="col" class="student-column">Aluno</th>
               @for (column of columns(); track column.date) {
-                <th scope="col">
+                <th scope="col" [class.today-column]="column.editable" [attr.aria-current]="column.editable ? 'date' : null">
                   <div class="attendance-date-header">
                     <div class="attendance-date-edit-slot">
                       @if (!column.editable && hasRecordedCall(column.date) && group()?.ativa) {
@@ -93,6 +87,9 @@
                     </div>
                     <span>{{ column.day }}</span>
                     <span>{{ column.number }}</span>
+                    @if (column.editable) {
+                      <span class="attendance-today-label">Hoje</span>
+                    }
                   </div>
                 </th>
               }
@@ -108,7 +105,7 @@
                   >
                 </th>
                 @for (column of columns(); track column.date) {
-                  <td>
+                  <td [class.today-column]="column.editable">
                     <button
                       type="button"
                       class="attendance-mark"

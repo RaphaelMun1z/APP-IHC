@@ -13,9 +13,11 @@ import { weekdays } from '../../shared/utils/dates';
 import { classMeetings, validMeetingTime } from '../../core/data/academic-records';
 import type { ClassMeeting } from '../../core/models/domain';
 import { ConfirmDialogService } from '../../shared/ui/confirm-dialog';
+import { restoreOnReload } from '../../core/navigation/form-draft';
+import { FieldError } from '../../shared/ui/field-error';
 @Component({
   selector: 'app-class-editor',
-  imports: [Action, ReactiveFormsModule, RouterLink, Feedback],
+  imports: [Action, ReactiveFormsModule, RouterLink, Feedback, FieldError],
   templateUrl: './class-editor.html',
   styleUrl: './class-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,10 +36,14 @@ export class ClassEditor implements UnsavedChanges {
   readonly pickProfessor = this.auth.user()?.perfil === 'coordenacao' && !this.existing;
   readonly unavailable = !!this.classId && !this.existing;
   readonly steps = [
-    { title: 'Dados da turma', description: 'Identificação e conteúdo' },
-    { title: 'Horários', description: 'Dias e horário dos encontros' },
-    { title: 'Alunos', description: 'Matrículas e situação da turma' },
+    { title: 'Dados da turma' },
+    { title: 'Horários' },
+    { title: 'Alunos' },
   ];
+  readonly ageOptions = ['0 a 5 anos', '6 a 10 anos', '11 a 14 anos', '15 a 17 anos', 'Adultos', 'Todas as idades'];
+  readonly modalityOptions = ['Presencial', 'Online', 'Híbrida'];
+  readonly customAge = signal(!!this.existing?.faixaEtaria && !this.ageOptions.includes(this.existing.faixaEtaria));
+  readonly customModality = signal(!!this.existing?.modalidade && !this.modalityOptions.includes(this.existing.modalidade));
   readonly step = signal(0);
   readonly furthestStep = signal(0);
   readonly form = inject(FormBuilder).nonNullable.group({
@@ -56,6 +62,23 @@ export class ClassEditor implements UnsavedChanges {
   private readonly selectionDirty = signal(false);
   readonly weekdays = weekdays;
   readonly message = signal('');
+  constructor() {
+    const draft = restoreOnReload(() => this.hasUnsavedChanges() ? {
+      values: this.form.getRawValue(), meetings: this.meetings(), students: this.students(),
+      step: this.step(), furthest: this.furthestStep(), customAge: this.customAge(), customModality: this.customModality(),
+    } : null);
+    if (draft) {
+      this.form.patchValue(draft.values);
+      this.customAge.set(draft.customAge ?? (!!draft.values.faixaEtaria && !this.ageOptions.includes(draft.values.faixaEtaria)));
+      this.customModality.set(draft.customModality ?? (!!draft.values.modalidade && !this.modalityOptions.includes(draft.values.modalidade)));
+      this.form.markAsDirty();
+      this.meetings.set(draft.meetings);
+      this.students.set(draft.students);
+      this.selectionDirty.set(true);
+      this.step.set(draft.step);
+      this.furthestStep.set(draft.furthest);
+    }
+  }
   modules() {
     return this.classes.course(this.form.controls.cursoId.value)?.modulos ?? [];
   }
@@ -65,21 +88,13 @@ export class ClassEditor implements UnsavedChanges {
   selectCourse(): void {
     this.form.controls.moduloId.setValue('');
   }
-  canAdvance(): boolean {
-    if (this.step() === 0) {
-      return (
-        this.form.controls.nome.valid &&
-        this.form.controls.cursoId.valid &&
-        this.form.controls.moduloId.valid &&
-        this.form.controls.professorId.valid &&
-        this.form.controls.faixaEtaria.valid &&
-        this.form.controls.modalidade.valid
-      );
-    }
-    if (this.step() === 1) {
-      return this.validSchedule();
-    }
-    return false;
+  selectCategory(field: 'faixaEtaria' | 'modalidade', value: string): void {
+    const custom = value === '__other__';
+    (field === 'faixaEtaria' ? this.customAge : this.customModality).set(custom);
+    const control = this.form.controls[field];
+    control.setValue(custom ? '' : value);
+    control.markAsDirty();
+    control.markAsTouched();
   }
   toggleDay(day: number): void {
     this.meetings.update((meetings) =>
@@ -141,6 +156,7 @@ export class ClassEditor implements UnsavedChanges {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.message.set('Preencha os dados obrigatórios da turma.');
+      this.step.set(0);
       return;
     }
     if (!this.validSchedule()) {

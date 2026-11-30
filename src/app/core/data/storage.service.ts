@@ -52,7 +52,7 @@ export class StorageService {
     } catch {
       this.report(
         key,
-        'O armazenamento do navegador está indisponível. Não foi possível inicializar os dados demonstrativos.',
+        'O armazenamento do navegador está indisponível. Não foi possível inicializar os dados.',
       );
     }
   }

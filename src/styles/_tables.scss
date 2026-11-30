@@ -333,6 +333,16 @@ app-list-header {
   border-bottom: 1px solid #e8edf3;
   height: auto;
 }
+.table-scroll table tbody {
+  --icon-button-size: 3rem;
+  --icon-button-glyph-size: 1.5rem;
+  font-size: 1rem;
+}
+.table-scroll table tbody > tr > :is(th, td) {
+  height: 5rem;
+  padding: var(--space-4) clamp(0.5rem, 1.5vw, 1.25rem);
+  overflow-wrap: anywhere;
+}
 .table-scroll table thead th {
   font-size: 0.75rem;
   font-weight: 600;

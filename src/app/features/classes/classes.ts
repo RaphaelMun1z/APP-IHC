@@ -1,9 +1,7 @@
 import { Action } from '../../shared/ui/action';
 import { DataTable } from '../../shared/ui/data-table';
-import { FilterPanel } from '../../shared/ui/filter-panel';
 import { ListHeader } from '../../shared/ui/list-header';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ClassesStore } from './classes.store';
 import { Feedback } from '../../shared/ui/feedback';
@@ -18,9 +16,7 @@ import { Tooltip } from '../../shared/ui/tooltip';
     Tooltip,
     Action,
     DataTable,
-    FilterPanel,
     ListHeader,
-    FormsModule,
     RouterLink,
     Feedback,
     Pagination,
@@ -34,34 +30,12 @@ export class Classes {
   private readonly confirm = inject(ConfirmDialogService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  readonly query = signal(this.route.snapshot.queryParamMap.get('busca') ?? '');
-  private readonly queryParams = computed(() => ({ busca: this.query() || null }));
-  readonly currentUrl = computed(() =>
-    this.router.serializeUrl(
-      this.router.createUrlTree(['/turmas'], { queryParams: this.queryParams() }),
-    ),
+  readonly currentUrl = computed(() => this.router.serializeUrl(this.router.createUrlTree(['/turmas'])));
+  readonly filtered = computed(() =>
+    [...this.store.accessible()].sort((a, b) => Number(this.store.isPinned(b.id)) - Number(this.store.isPinned(a.id))),
   );
-  setQuery(value: string): void {
-    this.query.set(value);
-    this.paging.page.set(1);
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: this.queryParams(),
-      replaceUrl: true,
-    });
-  }
-  readonly filtered = computed(() => {
-    const term = this.query().trim().toLocaleLowerCase('pt-BR');
-    return this.store.accessible()
-      .filter((group) => group.nome.toLocaleLowerCase('pt-BR').includes(term))
-      .sort((a, b) => Number(this.store.isPinned(b.id)) - Number(this.store.isPinned(a.id)));
-  });
   readonly paging = new TablePage(() => this.filtered().length);
   readonly visible = computed(() => this.paging.slice(this.filtered()));
-  readonly chips = computed(() => {
-    const value = this.query().trim();
-    return value ? [{ key: 'query', label: 'Busca', value }] : [];
-  });
   readonly message = signal(
     this.route.snapshot.queryParamMap.has('indisponivel')
       ? 'Turma não encontrada ou sem permissão de acesso.'

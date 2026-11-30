@@ -1,12 +1,5 @@
 .turmas-table {
-  --icon-button-size: 3rem;
-  --icon-button-glyph-size: 1.5rem;
   min-width: 30rem;
-  font-size: 1rem;
-}
-.turmas-table .turma-row > :is(th, td) {
-  padding: var(--space-4) clamp(0.5rem, 1.5vw, 1.25rem);
-  overflow-wrap: anywhere;
 }
 .turmas-table th[scope='row'] {
   text-align: left;

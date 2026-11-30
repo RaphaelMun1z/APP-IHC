@@ -20,12 +20,21 @@
         <h2 id="pinned-title">Turmas fixadas</h2>
         <ul>
           @for (group of pinnedClasses(); track group.id) {
-            <li>
+            <li class="pinned-class">
               <a [routerLink]="['/turmas', group.id]" routerLinkActive="active"
                 ariaCurrentWhenActive="location" [title]="group.nome">
-                <span class="material-symbols-outlined" aria-hidden="true">push_pin</span>
-                <span>{{ group.nome }}</span>
+                <span class="pinned-class-info">
+                  <strong>{{ group.nome }}</strong>
+                  @if (classes.course(group.cursoId); as course) {
+                    <span class="pinned-course">{{ course.nome }}</span>
+                  }
+                </span>
               </a>
+              <button class="unpin-button" type="button" (click)="unpinClass(group.id)"
+                [disabled]="unpinning().has(group.id)" [attr.aria-label]="'Desafixar ' + group.nome"
+                title="Desafixar turma">
+                <span class="material-symbols-outlined" aria-hidden="true">push_pin</span>
+              </button>
             </li>
           }
         </ul>

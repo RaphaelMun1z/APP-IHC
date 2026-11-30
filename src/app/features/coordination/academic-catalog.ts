@@ -5,6 +5,7 @@ import {
   inject,
   signal,
   viewChild,
+  afterNextRender,
 } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
@@ -16,14 +17,17 @@ import { teachingAssignments } from '../../core/data/academic-records';
 import { ListHeader } from '../../shared/ui/list-header';
 import { ConfirmDialogService } from '../../shared/ui/confirm-dialog';
 import type { CourseModule } from '../../core/models/domain';
+import { InputMask } from '../../shared/ui/input-mask';
 import { Action } from '../../shared/ui/action';
 import { Feedback } from '../../shared/ui/feedback';
 import { errorMessage, toggleValue } from '../../shared/utils/errors';
 import { ClassesStore } from '../classes/classes.store';
+import { restoreOnReload } from '../../core/navigation/form-draft';
+import { Pagination, TablePage } from '../../shared/ui/pagination';
 
 @Component({
   selector: 'app-academic-catalog',
-  imports: [Action, Feedback, FormsModule, RouterLink, RouterLinkActive, ListHeader],
+  imports: [InputMask, Action, Feedback, FormsModule, RouterLink, RouterLinkActive, ListHeader, Pagination],
   templateUrl: './academic-catalog.html',
   styleUrl: './academic-catalog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,12 +41,6 @@ export class AcademicCatalog {
   readonly view = inject(ActivatedRoute).snapshot.data['view'] as string;
   private readonly form = viewChild(NgForm);
   private readonly dialog = inject(ConfirmDialogService);
-  readonly query = signal('');
-  private matches(value: string): boolean {
-    return value
-      .toLocaleLowerCase('pt-BR')
-      .includes(this.query().trim().toLocaleLowerCase('pt-BR'));
-  }
   lessons(module: CourseModule) {
     const curriculum = module.curriculo ?? [];
     const legacy = module.licoes.flatMap((titulo, index) =>
@@ -50,17 +48,7 @@ export class AcademicCatalog {
     );
     return [...curriculum, ...legacy].sort((a, b) => a.numero - b.numero);
   }
-  readonly courses = computed(() =>
-    this.catalog().cursos.filter(
-      (course) =>
-        this.matches(course.nome) ||
-        course.modulos.some(
-          (module) =>
-            this.matches(module.nome) ||
-            this.lessons(module).some((lesson) => this.matches(lesson.titulo)),
-        ),
-    ),
-  );
+  readonly courses = computed(() => this.catalog().cursos);
   readonly people = computed(() =>
     [
       ...this.catalog().professores.map((person) => ({ ...person, role: 'Professor' })),
@@ -69,8 +57,12 @@ export class AcademicCatalog {
         role: 'Coordenação',
         telefone: '',
       })),
-    ].filter((person) => this.matches(person.nome) || this.matches(person.email ?? '')),
+    ],
   );
+  readonly coursePaging = new TablePage(() => this.courses().length);
+  readonly visibleCourses = computed(() => this.coursePaging.slice(this.courses()));
+  readonly peoplePaging = new TablePage(() => this.people().length);
+  readonly visiblePeople = computed(() => this.peoplePaging.slice(this.people()));
   readonly assignmentDirty = computed(() => {
     const group = this.group();
     if (!group) return false;
@@ -118,8 +110,40 @@ export class AcademicCatalog {
   number: number | null = null;
   hours: number | null = null;
 
+  constructor() {
+    const draft = restoreOnReload(() => this.hasUnsavedChanges() ? {
+      kind: this.kind, courseId: this.courseId, moduleId: this.moduleId, name: this.name,
+      area: this.area, cpf: this.cpf, email: this.email, phone: this.phone,
+      number: this.number, hours: this.hours, classId: this.classId(), selected: this.selected(),
+    } : null);
+    if (draft) {
+      this.kind = draft.kind;
+      this.courseId = draft.courseId;
+      this.moduleId = draft.moduleId;
+      this.name = draft.name;
+      this.area = draft.area;
+      this.cpf = draft.cpf;
+      this.email = draft.email;
+      this.phone = draft.phone;
+      this.number = draft.number;
+      this.hours = draft.hours;
+      this.classId.set(draft.classId);
+      this.selected.set(draft.selected);
+      if (this.view === 'cadastros') afterNextRender(() => this.form()?.form.markAsDirty());
+    }
+  }
+
   async register(form: NgForm): Promise<void> {
-    if (form.invalid || this.requests.saving()) return;
+    if (this.requests.saving()) return;
+    form.control.markAllAsTouched();
+    if (form.invalid || !this.name.trim() || (this.kind === 'curso' && !this.area.trim()) ||
+        (this.kind === 'professor' && !this.phone.trim()) ||
+        ((this.kind === 'modulo' || this.kind === 'licao') && !Number.isInteger(this.number)) ||
+        (this.kind === 'curso' && !Number.isInteger(this.hours))) {
+      this.catalogError.set(true);
+      this.catalogMessage.set('Confira os campos obrigatórios e os valores informados. O CPF deve ter 11 dígitos e os números devem ser inteiros.');
+      return;
+    }
     const nome = this.name.trim();
     const cursoId = this.courseId;
     const numero = this.number ?? 0;

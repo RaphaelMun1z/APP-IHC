@@ -14,36 +14,22 @@
       </p>
     } @else {
       <form class="registro-form form-wizard" [formGroup]="form" (ngSubmit)="save()">
-        <header class="form-wizard-header">
-          <a appAction="close" class="app-button form-action danger" [routerLink]="backLink"> Cancelar </a>
-        </header>
-        <div class="form-wizard-layout">
-          <nav class="form-wizard-sidebar" aria-label="Etapas do formulário">
-            <ol>
-              <li>
-                <button type="button" aria-current="step">
-                  <span class="form-wizard-step-number">1</span>
-                  <span class="form-wizard-step-copy">
-                    <strong>Dados do aluno</strong>
-                    <small>Identificação, contato e endereço</small>
-                  </span>
-                </button>
-              </li>
-            </ol>
-          </nav>
+        <div class="form-wizard-layout single-step">
           <div class="form-wizard-content">
             <section class="form-wizard-panel">
               <h2>{{ studentId ? 'Editar dados do aluno' : 'Cadastrar aluno' }}</h2>
               @if (!studentId) {
                 <p>O aluno será matriculado na turma {{ group()?.nome }}.</p>
               }
-              <div class="form-grid">
-                <label class="registro-field form-grid-wide" for="new-student-name">
-                  Nome do aluno
+              <div class="form-grid student-form-grid">
+                <h3 class="form-section-heading">Identificação e contato</h3>
+                <label class="registro-field student-name" for="new-student-name">
+                  <span>Nome do aluno <span class="required-mark" aria-hidden="true">*</span></span>
                   <input
                     id="new-student-name"
                     type="text"
                     autocomplete="name"
+                    placeholder="Nome completo"
                     required
                     maxlength="100"
                     formControlName="name"
@@ -58,10 +44,29 @@
                 </label>
                 <div formGroupName="details" class="form-grid-group">
                   @for (field of fields; track field.key) {
-                    <label class="registro-field">
+                    @if (field.key === 'cep') {
+                      <h3 class="form-section-heading">Endereço</h3>
+                    }
+                    @if (field.key === 'nomeMae') {
+                      <h3 class="form-section-heading">Filiação</h3>
+                    }
+                    @if (field.key === 'cep') {
+                    <div class="registro-field student-cep">
+                      <label for="student-cep">CEP</label>
+                      <div class="cep-search">
+                        <input id="student-cep" formControlName="cep" appInputMask="cep" inputmode="numeric" placeholder="00000-000" (input)="cepMessage.set('')" aria-describedby="cep-message" [attr.aria-invalid]="form.controls.details.controls['cep'].touched && form.controls.details.controls['cep'].invalid" />
+                        <button appAction="search" type="button" (click)="searchCep()" [disabled]="searchingCep()" [attr.aria-label]="searchingCep() ? 'Buscando endereço' : 'Buscar endereço pelo CEP'" title="Buscar endereço pelo CEP"></button>
+                      </div>
+                      <small id="cep-message" role="status" [class.field-error]="form.controls.details.controls['cep'].touched && form.controls.details.controls['cep'].invalid">{{ form.controls.details.controls['cep'].touched && form.controls.details.controls['cep'].invalid ? 'Informe um CEP com 8 dígitos.' : cepMessage() }}</small>
+                    </div>
+                    } @else {
+                    <label class="registro-field" [class.student-long]="field.key === 'email' || field.key === 'nomeMae' || field.key === 'nomePai'" [class.student-short]="field.key === 'numero' || field.key === 'uf'" [class.student-street]="field.key === 'logradouro'" [class.student-city]="field.key === 'cidade'">
                       {{ field.label }}
                       <input
                         [formControlName]="field.key"
+                        [appInputMask]="field.mask"
+                        [placeholder]="field.placeholder"
+                        [attr.inputmode]="field.mask ? 'numeric' : null"
                         [type]="
                           field.key === 'dataNascimento'
                             ? 'date'
@@ -73,8 +78,13 @@
                         "
                         [attr.max]="field.key === 'dataNascimento' ? today : null"
                         [attr.maxlength]="field.key === 'uf' ? 2 : 150"
+                        [attr.aria-invalid]="form.controls.details.controls[field.key].touched && form.controls.details.controls[field.key].invalid"
                       />
+                      @if (form.controls.details.controls[field.key].touched && form.controls.details.controls[field.key].invalid) {
+                        <small class="field-error">{{ field.key === 'cpf' ? 'Informe um CPF com 11 dígitos.' : (form.controls.details.controls[field.key].errors | fieldError) }}</small>
+                      }
                     </label>
+                    }
                   }
                 </div>
               </div>
@@ -84,16 +94,17 @@
               [message]="message()"
               [error]="isError()"
             />
+            <p class="required-note">* Campos obrigatórios</p>
             <nav class="form-wizard-actions" aria-label="Ações do formulário">
               <button
                 appAction="save"
                 class="app-button form-action primary"
                 type="submit"
-                [disabled]="form.invalid || requests.saving()"
+                [disabled]="requests.saving()"
               >
                 Salvar aluno
               </button>
-              <a class="app-button form-action" [routerLink]="backLink">Voltar à turma</a>
+              <a appAction="close" class="app-button form-action danger" [routerLink]="backLink">Cancelar</a>
             </nav>
           </div>
         </div>

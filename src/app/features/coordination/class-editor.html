@@ -4,9 +4,6 @@
       <p class="app-empty">Turma não encontrada. Confira a lista de turmas e tente novamente.</p>
     } @else {
       <form class="management-form form-wizard" [formGroup]="form" (ngSubmit)="save()">
-        <header class="form-wizard-header">
-          <a appAction="close" class="app-button form-action danger" [routerLink]="backLink">Cancelar</a>
-        </header>
         <div class="form-wizard-layout">
           <nav class="form-wizard-sidebar" aria-label="Etapas do formulário">
             <ol>
@@ -21,7 +18,6 @@
                     <span class="form-wizard-step-number">{{ $index + 1 }}</span>
                     <span class="form-wizard-step-copy">
                       <strong>{{ item.title }}</strong>
-                      <small>{{ item.description }}</small>
                     </span>
                   </button>
                 </li>
@@ -31,70 +27,94 @@
           <div class="form-wizard-content">
             <section class="form-wizard-panel" [hidden]="step() !== 0">
               <h2>Dados da turma</h2>
-              <p>Informe a identificação da turma e o conteúdo que será estudado.</p>
-              <div class="form-grid">
-                <label class="field"
-                  >Nome da turma<input
+              <div class="form-grid class-data-grid">
+                <label class="field class-name-field"
+                  ><span>Nome da turma <span class="required-mark" aria-hidden="true">*</span></span><input
                     formControlName="nome"
                     maxlength="60"
                     placeholder="Ex.: Ciência da Computação · 3º período A"
                     required
-                /></label>
-                <label class="field">Faixa etária
-                  <input formControlName="faixaEtaria" maxlength="100" required />
+                    [attr.aria-invalid]="form.controls.nome.touched && form.controls.nome.invalid"
+                    aria-describedby="class-name-error"
+                />
+                  @if (form.controls.nome.touched && form.controls.nome.invalid) {
+                    <small id="class-name-error" class="field-error">{{ form.controls.nome.errors | fieldError }}</small>
+                  }
                 </label>
-                <label class="field">Modalidade
-                  <input formControlName="modalidade" maxlength="100" required />
+                <label class="field"><span>Faixa etária <span class="required-mark" aria-hidden="true">*</span></span>
+                  <select #age [value]="customAge() ? '__other__' : form.controls.faixaEtaria.value" (change)="selectCategory('faixaEtaria', age.value)" required [attr.aria-invalid]="form.controls.faixaEtaria.touched && form.controls.faixaEtaria.invalid" aria-describedby="class-age-error">
+                    <option value="" [selected]="!customAge() && !form.controls.faixaEtaria.value">Selecione uma faixa etária</option>
+                    @for (option of ageOptions; track option) {
+                      <option [value]="option" [selected]="!customAge() && form.controls.faixaEtaria.value === option">{{ option }}</option>
+                    }
+                    <option value="__other__" [selected]="customAge()">Outra faixa etária</option>
+                  </select>
+                  @if (customAge()) {
+                    <input formControlName="faixaEtaria" placeholder="Informe a faixa etária" maxlength="100" required aria-label="Outra faixa etária" [attr.aria-invalid]="form.controls.faixaEtaria.touched && form.controls.faixaEtaria.invalid" aria-describedby="class-age-error" />
+                  }
+                  @if (form.controls.faixaEtaria.touched && form.controls.faixaEtaria.invalid) {
+                    <small id="class-age-error" class="field-error">{{ form.controls.faixaEtaria.errors | fieldError }}</small>
+                  }
+                </label>
+                <label class="field"><span>Modalidade <span class="required-mark" aria-hidden="true">*</span></span>
+                  <select #modality [value]="customModality() ? '__other__' : form.controls.modalidade.value" (change)="selectCategory('modalidade', modality.value)" required [attr.aria-invalid]="form.controls.modalidade.touched && form.controls.modalidade.invalid" aria-describedby="class-mode-error">
+                    <option value="" [selected]="!customModality() && !form.controls.modalidade.value">Selecione uma modalidade</option>
+                    @for (option of modalityOptions; track option) {
+                      <option [value]="option" [selected]="!customModality() && form.controls.modalidade.value === option">{{ option }}</option>
+                    }
+                    <option value="__other__" [selected]="customModality()">Outra modalidade</option>
+                  </select>
+                  @if (customModality()) {
+                    <input formControlName="modalidade" placeholder="Informe a modalidade" maxlength="100" required aria-label="Outra modalidade" [attr.aria-invalid]="form.controls.modalidade.touched && form.controls.modalidade.invalid" aria-describedby="class-mode-error" />
+                  }
+                  @if (form.controls.modalidade.touched && form.controls.modalidade.invalid) {
+                    <small id="class-mode-error" class="field-error">{{ form.controls.modalidade.errors | fieldError }}</small>
+                  }
                 </label>
                 @if (pickProfessor) {
-                  <label class="field">Professor inicial
-                    <select formControlName="professorId" required>
+                  <label class="field"><span>Professor inicial <span class="required-mark" aria-hidden="true">*</span></span>
+                    <select formControlName="professorId" required [attr.aria-invalid]="form.controls.professorId.touched && form.controls.professorId.invalid" aria-describedby="class-teacher-error">
                       <option value="">Selecione</option>
                       @for (teacher of classes.teachers; track teacher.id) {
                         <option [value]="teacher.id">{{ teacher.nome }}</option>
                       }
                     </select>
+                    @if (form.controls.professorId.touched && form.controls.professorId.invalid) {
+                      <small id="class-teacher-error" class="field-error">{{ form.controls.professorId.errors | fieldError }}</small>
+                    }
                   </label>
                 }
-                <fieldset class="form-wizard-choice">
-                  <legend>Curso</legend>
-                  <div class="form-wizard-option-list">
+                <label class="field">
+                  <span>Curso <span class="required-mark" aria-hidden="true">*</span></span>
+                  <select formControlName="cursoId" required (change)="selectCourse()" [attr.aria-invalid]="form.controls.cursoId.touched && form.controls.cursoId.invalid" aria-describedby="class-course-error">
+                    <option value="">Selecione um curso</option>
                     @for (course of classes.courses; track course.id) {
-                      <label class="form-wizard-option"
-                        ><input
-                          type="radio"
-                          formControlName="cursoId"
-                          [value]="course.id"
-                          (change)="selectCourse()"
-                        /><span>{{ course.nome }}</span></label
-                      >
+                      <option [value]="course.id">{{ course.nome }}</option>
                     }
-                  </div>
-                </fieldset>
-                <fieldset class="form-wizard-choice">
-                  <legend>Módulo</legend>
-                  <div class="form-wizard-option-list">
+                  </select>
+                  @if (form.controls.cursoId.touched && form.controls.cursoId.invalid) {
+                    <small id="class-course-error" class="field-error">Selecione um curso.</small>
+                  }
+                </label>
+                <label class="field">
+                  <span>Módulo <span class="required-mark" aria-hidden="true">*</span></span>
+                  <select formControlName="moduloId" required [attr.aria-invalid]="form.controls.moduloId.touched && form.controls.moduloId.invalid" aria-describedby="class-module-error">
+                    <option value="">{{ form.controls.cursoId.value ? 'Selecione um módulo' : 'Selecione um curso primeiro' }}</option>
                     @for (module of modules(); track module.id) {
-                      <label class="form-wizard-option"
-                        ><input
-                          type="radio"
-                          formControlName="moduloId"
-                          [value]="module.id"
-                        /><span>{{ module.nome }}</span></label
-                      >
-                    } @empty {
-                      <p class="form-wizard-hint">Selecione um curso para ver os módulos.</p>
+                      <option [value]="module.id">{{ module.nome }}</option>
                     }
-                  </div>
-                </fieldset>
+                  </select>
+                  @if (form.controls.moduloId.touched && form.controls.moduloId.invalid) {
+                    <small id="class-module-error" class="field-error">Selecione um módulo.</small>
+                  }
+                </label>
               </div>
             </section>
             <section class="form-wizard-panel" [hidden]="step() !== 1">
               <h2>Horários</h2>
-              <p>Escolha os dias de aula e informe o horário de cada dia.</p>
               <div class="form-grid">
                 <fieldset class="form-wizard-choice">
-                  <legend>Dias da semana</legend>
+                  <legend>Dias da semana <span class="required-mark" aria-hidden="true">*</span></legend>
                   <div class="form-wizard-option-list">
                     @for (day of weekdays; track day) {
                       <label class="form-wizard-option"
@@ -110,12 +130,12 @@
                 @for (meeting of meetings(); track meeting.dia) {
                   <fieldset class="form-wizard-choice">
                     <legend>{{ weekdays[meeting.dia] }}</legend>
-                    <div class="form-grid">
-                      <label class="field">Início
+                    <div class="form-grid schedule-times">
+                      <label class="field"><span>Início <span class="required-mark" aria-hidden="true">*</span></span>
                         <input #start type="time" required [value]="meeting.inicio"
                           (input)="setTime(meeting.dia, 'inicio', start.value)" />
                       </label>
-                      <label class="field">Término
+                      <label class="field"><span>Término <span class="required-mark" aria-hidden="true">*</span></span>
                         <input #end type="time" required [value]="meeting.fim"
                           (input)="setTime(meeting.dia, 'fim', end.value)" />
                       </label>
@@ -129,10 +149,9 @@
             </section>
             <section class="form-wizard-panel" [hidden]="step() !== 2">
               <h2>Alunos</h2>
-              <p>Selecione os alunos matriculados nesta turma.</p>
               <div class="form-grid">
                 <fieldset class="form-wizard-choice">
-                  <legend>Alunos da turma</legend>
+                  <legend>Alunos da turma <span class="required-mark" aria-hidden="true">*</span></legend>
                   <div class="selection-heading">
                     <p>Escolha pelo menos um aluno para continuar.</p>
                     <button appAction="checklist" type="button" (click)="toggleAll()">
@@ -172,18 +191,8 @@
               </div>
             </section>
             <app-feedback [message]="message()" [error]="true" />
+            <p class="required-note">* Campos obrigatórios</p>
             <nav class="form-wizard-actions" aria-label="Navegação das etapas">
-              @if (step() < steps.length - 1) {
-                <button class="app-button form-action primary" type="button" [disabled]="!canAdvance()" (click)="next()">
-                  Próxima etapa<span class="material-symbols-outlined" aria-hidden="true"
-                    >arrow_forward</span
-                  >
-                </button>
-              } @else {
-                <button appAction="save" class="app-button form-action primary" type="submit"
-                  [disabled]="form.invalid || !students().length || !validSchedule()"
-                >Salvar turma</button>
-              }
               @if (step() > 0) {
                 <button
                   appAction="arrow_back"
@@ -194,6 +203,17 @@
                   Voltar
                 </button>
               }
+              @if (step() < steps.length - 1) {
+                <button class="app-button form-action primary" type="button" (click)="next()">
+                  Próxima etapa<span class="material-symbols-outlined" aria-hidden="true"
+                    >arrow_forward</span
+                  >
+                </button>
+              } @else {
+                <button appAction="save" class="app-button form-action primary" type="submit"
+                >Salvar turma</button>
+              }
+              <a appAction="close" class="app-button form-action danger" [routerLink]="backLink">Cancelar</a>
             </nav>
           </div>
         </div>

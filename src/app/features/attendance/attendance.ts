@@ -1,5 +1,4 @@
 import { Pagination, TablePage } from '../../shared/ui/pagination';
-import { ListHeader } from '../../shared/ui/list-header';
 import { PersonAvatar } from '../../shared/ui/person-avatar';
 import { DataTable } from '../../shared/ui/data-table';
 import { FilterPanel } from '../../shared/ui/filter-panel';
@@ -20,13 +19,13 @@ import type { UnsavedChanges } from '../../core/navigation/unsaved-changes';
 import { LessonsStore } from '../lessons/lessons.store';
 import { ConfirmDialogService } from '../../shared/ui/confirm-dialog';
 import { Tooltip } from '../../shared/ui/tooltip';
+import { restoreOnReload } from '../../core/navigation/form-draft';
 
 @Component({
   selector: 'app-attendance',
   imports: [
     Tooltip,
     Pagination,
-    ListHeader,
     PersonAvatar,
     DataTable,
     FilterPanel,
@@ -112,6 +111,18 @@ export class Attendance implements UnsavedChanges {
   readonly message = signal('');
   readonly isError = signal(false);
   constructor() {
+    const draft = restoreOnReload(() => this.dirty() || this.form.dirty ? {
+      filters: this.form.getRawValue(), applied: this.applied(), marks: this.draft(),
+      editing: [...this.editingPastDates()], dirty: this.dirty(),
+    } : null);
+    if (draft) {
+      this.form.patchValue(draft.filters);
+      this.applied.set(draft.applied);
+      this.draft.set(draft.marks);
+      this.editingPastDates.set(new Set(draft.editing));
+      if (draft.dirty) this.dirty.set(true);
+      else this.form.markAsDirty();
+    }
     this.rememberPeriod();
   }
   private rememberPeriod(): void {

@@ -2,6 +2,14 @@
   justify-content: flex-end;
 }
 
+.attendance-period {
+  margin: 0;
+  color: var(--color-secondary-text);
+  font-size: 1rem;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+
 .presencas-legend {
   display: flex;
   flex: none;
@@ -30,6 +38,18 @@
 .presencas-table thead .student-column {
   z-index: 4;
   background: #f1f5f9;
+}
+.presencas-table thead th.today-column {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.presencas-table tbody td.today-column {
+  background: #eff6ff;
+}
+.attendance-today-label {
+  color: #1d4ed8;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 .attendance-date-header {
   display: grid;

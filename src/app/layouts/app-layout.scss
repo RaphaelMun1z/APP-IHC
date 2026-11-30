@@ -72,8 +72,52 @@
   color: var(--color-border);
   font-size: var(--font-size-help);
 }
-.pinned-classes a {
+.pinned-class {
+  display: flex;
+  align-items: center;
+}
+.pinned-classes .pinned-class a {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+.pinned-class-info {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.pinned-class-info strong {
+  color: white;
+  font-weight: 600;
+}
+.pinned-course {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #334155;
+  color: #e2e8f0;
+  font-size: var(--font-size-help);
+}
+.unpin-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-border);
+  cursor: pointer;
+}
+.unpin-button:hover {
+  background: #1e293b;
+  color: white;
+}
+.unpin-button:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 .pinned-picker {
   display: none;

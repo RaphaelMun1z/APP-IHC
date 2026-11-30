@@ -1,24 +1,4 @@
 <main class="app-page turmas-page">
-  <app-filter-panel
-    [searchable]="true"
-    [refinable]="false"
-    [chips]="chips()"
-    [activeCount]="chips().length"
-    (removeFilter)="setQuery('')"
-    (clearFilters)="setQuery('')"
-  >
-    <label filter-search class="filter-search-label"
-      ><span class="sr-only">Buscar turma pelo nome</span
-      ><input
-        type="search"
-        placeholder="Buscar turma"
-        [ngModel]="query()"
-        (ngModelChange)="setQuery($event)"
-    /></label>
-    <a filter-actions appAction="add" class="app-button primary" routerLink="/turma-form"
-      >Nova turma</a
-    >
-  </app-filter-panel>
   <section class="surface data-panel" aria-label="Listagem de turmas">
     <app-list-header
       title="Turmas disponíveis"

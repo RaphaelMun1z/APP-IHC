@@ -7,6 +7,16 @@
   min-width: 0;
   margin-inline: auto;
 }
+.required-mark {
+  color: var(--color-danger);
+}
+.required-note {
+  width: 100%;
+  margin: 1rem 0 0;
+  color: var(--color-secondary-text);
+  font-size: var(--font-size-help);
+  text-align: left;
+}
 .form-grid > * {
   min-width: 0;
 }
@@ -15,6 +25,66 @@
 }
 .form-grid-group {
   display: contents;
+}
+
+.form-wizard-panel .form-grid,
+.form-wizard-panel.form-grid,
+.monthly-entry-form .form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  width: 100%;
+}
+.form-grid > fieldset.form-grid-item {
+  grid-column: auto;
+}
+.form-grid > .field-error {
+  grid-column: 1 / -1;
+}
+.form-section-heading {
+  grid-column: 1 / -1;
+  margin: 0.5rem 0 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-divider);
+  color: var(--color-text);
+  font-size: 1rem;
+}
+.cep-search {
+  position: relative;
+}
+.app-page .cep-search input {
+  padding-right: 3rem;
+}
+.cep-search button {
+  position: absolute;
+  top: 0;
+  right: 0.25rem;
+  width: 2rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-secondary-text);
+  cursor: pointer;
+}
+@container (min-width: 48rem) {
+  .form-wizard-panel .student-form-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .student-form-grid .registro-field {
+    grid-column: span 3;
+  }
+  .student-form-grid :is(.student-name, .student-long) {
+    grid-column: span 6;
+  }
+  .student-form-grid .student-short {
+    grid-column: span 2;
+  }
+  .student-form-grid .student-street {
+    grid-column: span 7;
+  }
+  .student-form-grid :is(.student-city, .student-cep) {
+    grid-column: span 5;
+  }
 }
 .form-grid > :is(button, a) {
   justify-self: center;
@@ -75,7 +145,7 @@
 .form-grid > label:not(.archive-choice),
 .form-grid legend,
 .field.standalone-field {
-  text-align: center;
+  text-align: left;
   font-size: var(--font-size-control);
   font-weight: 650;
 }
@@ -91,5 +161,5 @@
   margin-inline: auto;
 }
 .form-grid .app-actions {
-  justify-content: center;
+  justify-content: flex-end;
 }

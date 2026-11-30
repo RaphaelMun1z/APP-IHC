@@ -13,10 +13,12 @@ import { Feedback } from '../../shared/ui/feedback';
 import { errorMessage, toggleValue } from '../../shared/utils/errors';
 import { isDate, localDate } from '../../shared/utils/dates';
 import { safeReturn } from '../../core/auth/auth.guards';
+import { restoreOnReload } from '../../core/navigation/form-draft';
+import { FieldError } from '../../shared/ui/field-error';
 
 @Component({
   selector: 'app-lesson-editor',
-  imports: [Action, ReactiveFormsModule, RouterLink, Feedback],
+  imports: [Action, ReactiveFormsModule, RouterLink, Feedback, FieldError],
   templateUrl: './lesson-editor.html',
   styleUrl: './lesson-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +33,7 @@ export class LessonEditor implements UnsavedChanges {
   private readonly existing = this.lessons.records().find((lesson) => lesson.id === this.initialId);
   readonly fixedClass = this.route.snapshot.pathFromRoot.some((node) => node.paramMap.has('turma'));
   readonly contextClass = contextParam(this.route.snapshot, 'turma');
+  readonly implicitClass = !!this.contextClass;
   readonly availableClasses = computed(() => this.classes.active().filter(({ id }) => this.classes.canTeach(id)));
   readonly back = returnTo(
     this.route.snapshot,
@@ -75,9 +78,9 @@ export class LessonEditor implements UnsavedChanges {
   readonly types = Object.entries(lessonTypes).map(([value, label]) => ({ value, label }));
   readonly today = localDate();
   readonly steps = [
-    { title: 'Informações da aula', description: 'Turma, data e conteúdo' },
-    { title: 'Lições', description: 'Conteúdo trabalhado' },
-    { title: 'Observações', description: 'Contexto adicional' },
+    { title: 'Informações da aula' },
+    { title: 'Lições' },
+    { title: 'Observações' },
   ];
   readonly step = signal(0);
   readonly furthestStep = signal(0);
@@ -86,6 +89,25 @@ export class LessonEditor implements UnsavedChanges {
   readonly saved = signal(false);
   constructor() {
     if (!this.existing) this.selectClass();
+    const draft = restoreOnReload(() => this.form.dirty ? {
+      values: this.form.getRawValue(), step: this.step(), furthest: this.furthestStep(),
+    } : null);
+    if (draft) {
+      this.form.patchValue(draft.values);
+      this.form.markAsDirty();
+      this.step.set(draft.step);
+      this.furthestStep.set(draft.furthest);
+    }
+    if (this.implicitClass && !this.existing) {
+      const group = this.classes.get(this.contextClass!);
+      const { turmaId, cursoId, moduloId } = this.form.getRawValue();
+      if (group && (turmaId !== group.id || cursoId !== group.cursoId || moduloId !== group.moduloId)) {
+        this.form.controls.turmaId.setValue(group.id);
+        this.selectClass();
+        this.step.set(0);
+        this.furthestStep.set(0);
+      }
+    }
   }
   hasUnsavedChanges(): boolean {
     return this.form.dirty;
@@ -105,24 +127,6 @@ export class LessonEditor implements UnsavedChanges {
   selectModule(): void {
     this.form.controls.licoes.setValue([]);
   }
-  canAdvance(): boolean {
-    if (this.step() === 0) {
-      this.value();
-      const { turmaId, data, cursoId, moduloId } = this.form.getRawValue();
-      return (
-        this.form.controls.turmaId.valid &&
-        this.form.controls.data.valid &&
-        data <= this.today &&
-        this.form.controls.cursoId.valid &&
-        this.form.controls.moduloId.valid &&
-        !!turmaId &&
-        !!cursoId &&
-        !!moduloId
-      );
-    }
-    if (this.step() === 1) return this.selectedLessons().length > 0;
-    return false;
-  }
   toggleLesson(lesson: string): void {
     this.form.controls.licoes.setValue(toggleValue(this.form.controls.licoes.value, lesson));
     this.form.markAsDirty();
@@ -135,16 +139,30 @@ export class LessonEditor implements UnsavedChanges {
   }
   next(): void {
     const values = this.form.getRawValue();
+    if (this.step() === 0) {
+      this.form.controls.turmaId.markAsTouched();
+      this.form.controls.cursoId.markAsTouched();
+      this.form.controls.moduloId.markAsTouched();
+      this.form.controls.tipo.markAsTouched();
+      this.form.controls.data.markAsTouched();
+      if (values.data && (!isDate(values.data) || values.data > this.today))
+        this.form.controls.data.setErrors({ lessonDate: true });
+    }
     if (
       this.step() === 0 &&
       (!values.turmaId ||
         !values.cursoId ||
         !values.moduloId ||
-        !values.data ||
+        !values.tipo ||
+        !isDate(values.data) ||
         values.data > this.today)
     ) {
       this.isError.set(true);
-      this.message.set('Selecione a turma, o curso, o módulo e uma data válida, até hoje.');
+      this.message.set(this.implicitClass && (!values.cursoId || !values.moduloId)
+        ? 'Confira o curso e o módulo vinculados a esta aula.'
+        : this.implicitClass
+          ? 'Confira o tipo de aula e informe uma data válida até hoje.'
+          : 'Confira os campos obrigatórios e informe uma data válida até hoje.');
       return;
     }
     if (this.step() === 1 && !values.licoes.length) {
@@ -157,10 +175,21 @@ export class LessonEditor implements UnsavedChanges {
     this.furthestStep.update((furthest) => Math.max(furthest, this.step()));
   }
   async save(): Promise<void> {
+    const date = this.form.controls.data.value;
+    if (date && (!isDate(date) || date > this.today))
+      this.form.controls.data.setErrors({ lessonDate: true });
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.isError.set(true);
       this.message.set('Confira os campos obrigatórios e o limite de 600 caracteres.');
+      this.step.set(this.form.controls.notas.invalid ? 2 : 0);
+      return;
+    }
+    const values = this.form.getRawValue();
+    if (!isDate(values.data) || values.data > this.today || !values.licoes.length) {
+      this.isError.set(true);
+      this.message.set('Informe uma data válida até hoje e selecione pelo menos uma lição.');
+      this.step.set(!isDate(values.data) || values.data > this.today ? 0 : 1);
       return;
     }
     try {

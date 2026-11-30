@@ -34,3 +34,12 @@ input[type='checkbox'] {
   margin-top: 0.25rem;
   color: var(--color-muted);
 }
+.class-name-field {
+  grid-column: 1 / -1;
+}
+
+.management-form .schedule-times {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 24rem;
+  margin-inline: 0;
+}

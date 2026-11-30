@@ -13,9 +13,6 @@
       </p>
     } @else {
       <form class="registro-form form-wizard" [formGroup]="form" (ngSubmit)="save()">
-        <header class="form-wizard-header">
-          <a appAction="close" class="app-button form-action danger" [routerLink]="backLink">Cancelar</a>
-        </header>
         <div class="form-wizard-layout">
           <nav class="form-wizard-sidebar" aria-label="Etapas do formulário">
             <ol>
@@ -30,7 +27,6 @@
                     <span class="form-wizard-step-number">{{ $index + 1 }}</span>
                     <span class="form-wizard-step-copy">
                       <strong>{{ item.title }}</strong>
-                      <small>{{ item.description }}</small>
                     </span>
                   </button>
                 </li>
@@ -40,83 +36,77 @@
           <div class="form-wizard-content">
             <section class="form-wizard-panel" [hidden]="step() !== 0">
               <h2>Informações da aula</h2>
-              <p>Defina a turma, a data e o conteúdo da aula.</p>
               <div class="form-grid">
-                <fieldset class="form-wizard-choice">
-                  <legend>Turma</legend>
-                  <div class="form-wizard-option-list">
+                @if (!implicitClass) {
+                <label class="registro-field">
+                  <span>Turma <span class="required-mark" aria-hidden="true">*</span></span>
+                  <select formControlName="turmaId" required (change)="selectClass()" [attr.aria-invalid]="form.controls.turmaId.touched && form.controls.turmaId.invalid" aria-describedby="lesson-class-error">
+                    <option value="">Selecione uma turma</option>
                     @for (group of availableClasses(); track group.id) {
                       @if (!fixedClass || group.id === contextClass) {
-                        <label class="form-wizard-option"
-                          ><input
-                            type="radio"
-                            formControlName="turmaId"
-                            [value]="group.id"
-                            (change)="selectClass()"
-                          /><span>{{ group.nome }}</span></label
-                        >
+                        <option [value]="group.id">{{ group.nome }}</option>
                       }
                     }
-                  </div>
-                </fieldset>
-                <label class="registro-field"
-                  >Data da aula<input type="date" formControlName="data" [max]="today" required
-                /></label>
-                <fieldset class="form-wizard-choice">
-                  <legend>Curso</legend>
-                  <div class="form-wizard-option-list">
+                  </select>
+                  @if (form.controls.turmaId.touched && form.controls.turmaId.invalid) {
+                    <small id="lesson-class-error" class="field-error">Selecione uma turma.</small>
+                  }
+                </label>
+                }
+                <label class="registro-field">
+                  <span>Data da aula <span class="required-mark" aria-hidden="true">*</span></span>
+                  <input type="date" formControlName="data" [max]="today" required
+                    [attr.aria-invalid]="form.controls.data.touched && form.controls.data.invalid"
+                    aria-describedby="lesson-date-error" />
+                  @if (form.controls.data.touched && form.controls.data.invalid) {
+                    <small id="lesson-date-error" class="field-error">{{ form.controls.data.errors | fieldError }}</small>
+                  }
+                </label>
+                @if (!implicitClass) {
+                <label class="registro-field">
+                  <span>Curso <span class="required-mark" aria-hidden="true">*</span></span>
+                  <select formControlName="cursoId" required (change)="selectCourse()" [attr.aria-invalid]="form.controls.cursoId.touched && form.controls.cursoId.invalid" aria-describedby="lesson-course-error">
+                    <option value="">Selecione um curso</option>
                     @for (course of classes.courses; track course.id) {
-                      <label class="form-wizard-option"
-                        ><input
-                          type="radio"
-                          formControlName="cursoId"
-                          [value]="course.id"
-                          (change)="selectCourse()"
-                        /><span>{{ course.nome }}</span></label
-                      >
+                      <option [value]="course.id">{{ course.nome }}</option>
                     }
-                  </div>
-                </fieldset>
-                <fieldset class="form-wizard-choice">
-                  <legend>Módulo</legend>
-                  <div class="form-wizard-option-list">
+                  </select>
+                  @if (form.controls.cursoId.touched && form.controls.cursoId.invalid) {
+                    <small id="lesson-course-error" class="field-error">Selecione um curso.</small>
+                  }
+                </label>
+                <label class="registro-field">
+                  <span>Módulo <span class="required-mark" aria-hidden="true">*</span></span>
+                  <select formControlName="moduloId" required (change)="selectModule()" [attr.aria-invalid]="form.controls.moduloId.touched && form.controls.moduloId.invalid" aria-describedby="lesson-module-error">
+                    <option value="">{{ form.controls.cursoId.value ? 'Selecione um módulo' : 'Selecione um curso primeiro' }}</option>
                     @for (module of modules(); track module.id) {
-                      <label class="form-wizard-option"
-                        ><input
-                          type="radio"
-                          formControlName="moduloId"
-                          [value]="module.id"
-                          (change)="selectModule()"
-                        /><span>{{ module.nome }}</span></label
-                      >
-                    } @empty {
-                      <p class="form-wizard-hint">Selecione um curso para ver os módulos.</p>
+                      <option [value]="module.id">{{ module.nome }}</option>
                     }
-                  </div>
-                </fieldset>
-                <fieldset class="form-wizard-choice">
-                  <legend>Tipo de aula</legend>
-                  <div class="form-wizard-option-list">
+                  </select>
+                  @if (form.controls.moduloId.touched && form.controls.moduloId.invalid) {
+                    <small id="lesson-module-error" class="field-error">Selecione um módulo.</small>
+                  }
+                </label>
+                }
+                <label class="registro-field">
+                  <span>Tipo de aula <span class="required-mark" aria-hidden="true">*</span></span>
+                  <select formControlName="tipo" required [attr.aria-invalid]="form.controls.tipo.touched && form.controls.tipo.invalid" aria-describedby="lesson-type-error">
                     @for (type of types; track type.value) {
-                      <label class="form-wizard-option"
-                        ><input type="radio" formControlName="tipo" [value]="type.value" /><span>{{
-                          type.label
-                        }}</span></label
-                      >
+                      <option [value]="type.value">{{ type.label }}</option>
                     }
-                  </div>
-                </fieldset>
+                  </select>
+                  @if (form.controls.tipo.touched && form.controls.tipo.invalid) {
+                    <small id="lesson-type-error" class="field-error">Selecione o tipo de aula.</small>
+                  }
+                </label>
               </div>
             </section>
             <section class="form-wizard-panel" [hidden]="step() !== 1">
               <h2>Lições ministradas</h2>
-              <p>
-                Marque uma ou mais lições trabalhadas nesta aula. {{ selectedLessons().length }}
-                selecionadas.
-              </p>
+              <p role="status">{{ selectedLessons().length }} lições selecionadas.</p>
               <div class="form-grid">
                 <fieldset class="form-wizard-choice">
-                  <legend>Lições</legend>
+                  <legend>Lições <span class="required-mark" aria-hidden="true">*</span></legend>
                   <div class="form-wizard-option-list">
                     @for (lesson of availableLessons(); track lesson) {
                       <label class="form-wizard-option"
@@ -128,7 +118,7 @@
                       >
                     } @empty {
                       <p class="form-wizard-hint">
-                        Selecione um curso e um módulo para ver as lições.
+                        {{ implicitClass ? 'Nenhuma lição cadastrada no módulo desta aula.' : 'Selecione um curso e um módulo para ver as lições.' }}
                       </p>
                     }
                   </div>
@@ -137,7 +127,6 @@
             </section>
             <section class="form-wizard-panel" [hidden]="step() !== 2">
               <h2>Observações</h2>
-              <p>Adicione algum contexto importante sobre esta aula (opcional).</p>
               <div class="form-grid">
                 <label class="registro-field form-grid-wide"
                   >Observações<textarea
@@ -150,13 +139,23 @@
               </div>
             </section>
             <app-feedback [message]="message()" [error]="isError()" />
+            <p class="required-note">* Campos obrigatórios</p>
             <nav class="form-wizard-actions" aria-label="Navegação das etapas">
+              @if (step() > 0) {
+                <button
+                  appAction="arrow_back"
+                  class="app-button form-action"
+                  type="button"
+                  (click)="goToStep(step() - 1)"
+                >
+                  Voltar
+                </button>
+              }
               @if (step() < steps.length - 1) {
                 <button
                   class="app-button form-action primary"
                   type="button"
                   data-step-next
-                  [disabled]="!canAdvance()"
                   (click)="next()"
                 >
                   Próxima etapa<span class="material-symbols-outlined" aria-hidden="true"
@@ -168,16 +167,7 @@
                   {{ recordId() ? 'Salvar alterações' : 'Salvar registro' }}
                 </button>
               }
-              @if (step() > 0) {
-                <button
-                  appAction="arrow_back"
-                  class="app-button form-action"
-                  type="button"
-                  (click)="goToStep(step() - 1)"
-                >
-                  Voltar
-                </button>
-              }
+              <a appAction="close" class="app-button form-action danger" [routerLink]="backLink">Cancelar</a>
             </nav>
             @if (saved()) {
               <div class="app-actions">

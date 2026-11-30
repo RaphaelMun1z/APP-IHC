@@ -11,11 +11,13 @@ import { LoadingSkeleton } from '../../shared/ui/loading-skeleton';
 import { DataTable } from '../../shared/ui/data-table';
 import { errorMessage } from '../../shared/utils/errors';
 import { ClassesStore } from '../classes/classes.store';
+import { restoreOnReload } from '../../core/navigation/form-draft';
+import { Pagination, TablePage } from '../../shared/ui/pagination';
 
 @Component({
   selector: 'app-monthly-time',
   providers: [MonthlyTimeStore],
-  imports: [FieldError, LoadingSkeleton, Action, DataTable, Feedback, ReactiveFormsModule],
+  imports: [FieldError, LoadingSkeleton, Action, DataTable, Feedback, ReactiveFormsModule, Pagination],
   templateUrl: './monthly-time.html',
   styleUrl: './monthly-time.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,15 +28,9 @@ export class MonthlyTime {
   readonly requests = inject(RequestState);
   readonly isProfessor = inject(AuthService).user()?.perfil === 'professor';
   private readonly today = new Date();
-  private readonly currentPeriod = this.periodKey(this.today.getMonth() + 1, this.today.getFullYear());
-  readonly teacherId = signal('');
-  readonly availableTeachers = computed(() =>
-    [...new Set(this.records().map((row) => row.professorId))].sort((a, b) =>
-      this.teacher(a).localeCompare(this.teacher(b), 'pt-BR'),
-    ),
-  );
-  readonly filteredRecords = computed(() =>
-    this.records().filter((row) => !this.teacherId() || row.professorId === this.teacherId()),
+  private readonly currentPeriod = this.periodKey(
+    this.today.getMonth() + 1,
+    this.today.getFullYear(),
   );
   readonly records = this.store.records;
   readonly selectedPeriod = signal(this.currentPeriod);
@@ -53,21 +49,23 @@ export class MonthlyTime {
     return orderByNumber([...all.values()], periodOrder);
   });
   readonly selectedRecords = computed(() =>
-    this.filteredRecords().filter(
+    this.records().filter(
       (row) => this.periodKey(row.mes, row.ano) === this.selectedPeriod(),
     ),
   );
+  readonly paging = new TablePage(() => this.selectedRecords().length);
+  readonly visibleRecords = computed(() => this.paging.slice(this.selectedRecords()));
+  private readonly selectedPeriodDetails = computed(() =>
+    this.periods().find(({ key }) => key === this.selectedPeriod()),
+  );
   readonly monthTitle = computed(() => {
-    const period = this.periods().find(({ key }) => key === this.selectedPeriod());
+    const period = this.selectedPeriodDetails();
     return period ? `${this.months[period.mes - 1]} de ${period.ano}` : '';
   });
   readonly loading = signal(false);
   readonly loadFailed = signal(false);
-  readonly canStartEntry = computed(() =>
-    this.isProfessor &&
-    !this.loading() &&
-    !this.loadFailed() &&
-    !this.records().some(({ mes, ano }) => this.periodKey(mes, ano) === this.currentPeriod),
+  readonly canStartEntry = computed(
+    () => this.isProfessor && !this.loading() && !this.loadFailed() && !this.selectedRecords().length,
   );
   readonly failed = signal(false);
   readonly message = signal('');
@@ -84,6 +82,11 @@ export class MonthlyTime {
   );
 
   constructor() {
+    const draft = restoreOnReload(() => this.showForm() ? this.form.getRawValue() : null);
+    if (draft && this.isProfessor) {
+      this.form.patchValue(draft);
+      this.showForm.set(true);
+    }
     void this.load();
   }
 
@@ -110,6 +113,11 @@ export class MonthlyTime {
   }
 
   async save(): Promise<void> {
+    this.form.markAllAsTouched();
+    const { ano, totalHorasAula } = this.form.getRawValue();
+    if (ano !== null && !Number.isInteger(ano)) this.form.controls.ano.setErrors({ integer: true });
+    if (totalHorasAula !== null && Math.abs(totalHorasAula * 100 - Math.round(totalHorasAula * 100)) > 1e-7)
+      this.form.controls.totalHorasAula.setErrors({ precision: true });
     if (
       !this.isProfessor ||
       this.loading() ||
@@ -134,8 +142,8 @@ export class MonthlyTime {
 
   startEntry(): void {
     if (!this.canStartEntry()) return;
-    this.resetForm();
-    this.selectedPeriod.set(this.currentPeriod);
+    const period = this.selectedPeriodDetails();
+    this.resetForm(period?.mes, period?.ano);
     this.showForm.set(true);
     this.message.set('');
     this.failed.set(false);
@@ -143,6 +151,7 @@ export class MonthlyTime {
 
   selectPeriod(mes: number, ano: number): void {
     this.selectedPeriod.set(this.periodKey(mes, ano));
+    this.paging.page.set(1);
     this.showForm.set(false);
     this.resetForm();
   }
@@ -154,12 +163,8 @@ export class MonthlyTime {
     this.failed.set(false);
   }
 
-  private resetForm(): void {
-    this.form.reset({
-      mes: this.today.getMonth() + 1,
-      ano: this.today.getFullYear(),
-      totalHorasAula: 0,
-    });
+  private resetForm(mes = this.today.getMonth() + 1, ano = this.today.getFullYear()): void {
+    this.form.reset({ mes, ano, totalHorasAula: 0 });
   }
 
   private periodKey(mes: number, ano: number): string {

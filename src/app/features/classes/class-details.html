@@ -6,35 +6,6 @@
   @if (group(); as group) {
     @switch (section) {
       @case ('alunos') {
-        <app-filter-panel
-          [searchable]="true"
-          [refinable]="true"
-          [chips]="studentFilterChips()"
-          [activeCount]="studentFilterChips().length"
-          (removeFilter)="removeStudentFilter($event)"
-          (clearFilters)="clearStudentFilters()"
-        >
-          <label filter-search class="filter-search-label">
-            <span class="sr-only">Buscar aluno pelo nome</span>
-            <input
-              type="search"
-              placeholder="Buscar aluno"
-              [ngModel]="studentQuery()"
-              (ngModelChange)="setStudentQuery($event)"
-            />
-          </label>
-          <div class="form-grid filter-bar student-filters">
-            <div class="field filter-option-field">
-              <span>Faltas</span>
-              <app-filter-options
-                label="Faltas"
-                [options]="studentAbsenceOptions"
-                [selected]="studentAbsenceFilter()"
-                (selectedChange)="setStudentAbsenceFilter($event)"
-              />
-            </div>
-          </div>
-        </app-filter-panel>
         <section class="surface data-panel student-data-panel" aria-label="Tabela de alunos">
           <app-list-header
             title="Alunos matriculados"
@@ -51,7 +22,6 @@
                 <tr>
                   <th scope="col">Aluno</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Data da matrícula</th>
                   <th scope="col">Faltas</th>
                   <th scope="col" class="actions-cell">Ações</th>
                 </tr>
@@ -65,35 +35,18 @@
                       >
                     </th>
                     <td><app-badge tone="success">Matriculado</app-badge></td>
-                    <td>{{ enrollmentDate(group, student.id) }}</td>
                     <td>{{ absences(group.id, student.id) }}</td>
                     <td class="actions-cell">
                       <div class="row-actions">
-                        <a
-                          appAction="open_in_new"
-                          class="icon-button"
-                          [routerLink]="['/turmas', group.id, 'frequencia']"
-                          [queryParams]="{ retorno: currentUrl }"
-                          title="Abrir frequência"
-                          [attr.aria-label]="'Abrir frequência de ' + student.nome"
-                        ></a>
                         @if (group.ativa) {
                           <a
-                            appAction="badge"
+                            appAction="edit"
                             class="icon-button"
                             [routerLink]="['/turmas', group.id, 'alunos', student.id, 'editar']"
                             [queryParams]="{ retorno: currentUrl }"
-                            title="Editar cadastro"
-                            [attr.aria-label]="'Editar cadastro de ' + student.nome"
-                          ></a>
-                          <button
-                            appAction="edit"
-                            class="icon-button"
-                            type="button"
                             title="Editar aluno"
                             [attr.aria-label]="'Editar aluno ' + student.nome"
-                            (click)="editStudent(student)"
-                          ></button>
+                          ></a>
                           <button
                             appAction="delete"
                             class="icon-button danger"
@@ -113,12 +66,8 @@
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="5" class="app-empty">
-                      {{
-                        studentQuery().trim() || studentAbsenceFilter() !== 'all'
-                          ? 'Nenhum aluno encontrado com esses filtros.'
-                          : 'Nenhum aluno matriculado.'
-                      }}
+                    <td colspan="4" class="app-empty">
+                      Nenhum aluno matriculado.
                     </td>
                   </tr>
                 }
@@ -135,59 +84,21 @@
         </section>
       }
       @case ('aulas') {
-        <app-filter-panel
-          (applyFilters)="applyLessonFilters()"
-          [chips]="lessonFilterChips()"
-          [activeCount]="lessonFilterChips().length"
-          [searchable]="true"
-          (removeFilter)="removeLessonFilter($event)"
-          (clearFilters)="clearLessonFilters()"
-        >
-          <form filter-search class="form-grid" (ngSubmit)="applyLessonFilters()">
-            <label class="sr-only" for="lesson-search">Conteúdo da aula</label>
-            <input
-              id="lesson-search"
-              name="conteudo"
-              type="search"
-              placeholder="Buscar no conteúdo das aulas"
-              [ngModel]="lessonFilterForm.controls.conteudo.value"
-              (ngModelChange)="lessonFilterForm.controls.conteudo.setValue($event)"
-            />
-          </form>
-          <form
-            class="form-grid filter-bar aulas-filters"
-            [formGroup]="lessonFilterForm"
-            (ngSubmit)="applyLessonFilters()"
-          >
-            <div class="field filter-option-field">
-              <span>Tipo de aula</span>
-              <app-filter-options
-                label="Tipo de aula"
-                [options]="lessonFilterOptions"
-                [selected]="lessonFilterForm.controls.tipo.value"
-                (selectedChange)="lessonFilterForm.controls.tipo.setValue($event)"
-              />
-            </div>
-            <label>Data inicial<input type="date" formControlName="inicio" /></label
-            ><label>Data final<input type="date" formControlName="fim" /></label>
-          </form>
-        </app-filter-panel>
         <section class="surface data-panel lessons-data-panel" aria-label="Tabela de aulas">
           <app-list-header
             title="Aulas registradas"
-            [count]="filteredLessons().length"
+            [count]="lessons().length"
             singular="aula"
             plural="aulas"
           />
           <app-data-table label="Aulas registradas na turma">
             <table class="lessons-table">
               <caption class="sr-only">
-                Data, tipo, conteúdo e ações das aulas registradas
+                Data, conteúdo e ações das aulas registradas
               </caption>
               <thead>
                 <tr>
                   <th scope="col">Data</th>
-                  <th scope="col">Tipo</th>
                   <th scope="col">Conteúdo</th>
                   <th scope="col" class="actions-cell">Ações</th>
                 </tr>
@@ -203,15 +114,6 @@
                         [attr.aria-label]="'Abrir aula de ' + formatDate(item.data)"
                         >{{ formatDate(item.data) }}</a
                       >
-                    </td>
-                    <td>
-                      @if (item.tipo === 'aula') {
-                        <span
-                          class="table-badge lesson-type-badge"
-                          [attr.data-lesson-type]="item.registro.tipo"
-                          >{{ lessonTypes[item.registro.tipo] }}</span
-                        >
-                      }
                     </td>
                     <td>{{ item.resumo }}</td>
                     <td class="actions-cell">
@@ -263,14 +165,14 @@
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="4" class="app-empty">Nenhuma aula registrada nesta turma.</td>
+                    <td colspan="3" class="app-empty">Nenhuma aula registrada nesta turma.</td>
                   </tr>
                 }
               </tbody>
             </table>
           </app-data-table>
           <app-pagination
-            [total]="filteredLessons().length"
+            [total]="lessons().length"
             [page]="lessonPaging.current()"
             [size]="lessonPaging.size()"
             (pageChange)="lessonPaging.page.set($event)"
@@ -310,20 +212,17 @@
           </article>
           <article appOverviewCard icon="schedule" heading="Horários">
             <dl class="overview-facts">
-              <div>
-                <dt>Dias da semana</dt>
-                <dd>
-                  @for (day of group.dias; track day; let last = $last) {
-                    {{ dayLabel(day) }}{{ last ? '' : ', ' }}
-                  } @empty {
-                    Não informados
-                  }
-                </dd>
-              </div>
-              <div>
-                <dt>Horário da aula</dt>
-                <dd>{{ group.inicio }} às {{ group.fim }}</dd>
-              </div>
+              @for (meeting of meetings(); track meeting.dia) {
+                <div>
+                  <dt>{{ dayLabel(meeting.dia) }}</dt>
+                  <dd>{{ meeting.inicio }} às {{ meeting.fim }}</dd>
+                </div>
+              } @empty {
+                <div>
+                  <dt>Horários</dt>
+                  <dd>Não informados</dd>
+                </div>
+              }
             </dl>
           </article>
           <article appOverviewCard icon="groups" heading="Professores e alunos">
@@ -348,46 +247,6 @@
               </div>
             </dl>
           </article>
-          <article appOverviewCard icon="apps" heading="Ações da turma">
-            <nav class="overview-quick-links" aria-label="Ações rápidas da turma">
-              <a
-                [routerLink]="['/turmas', group.id, 'alunos']"
-                [queryParams]="{ retorno: currentUrl }"
-                ><span class="material-symbols-outlined" aria-hidden="true">groups</span>Alunos</a
-              >
-              <a
-                [routerLink]="['/turmas', group.id, 'aulas']"
-                [queryParams]="{ retorno: currentUrl }"
-                ><span class="material-symbols-outlined" aria-hidden="true">menu_book</span>Aulas</a
-              >
-              <a
-                [routerLink]="['/turmas', group.id, 'frequencia']"
-                [queryParams]="{ retorno: currentUrl }"
-                ><span class="material-symbols-outlined" aria-hidden="true">event_available</span
-                >Frequência</a
-              >
-              <a
-                [routerLink]="['/turmas', group.id, 'avaliacoes']"
-                [queryParams]="{ retorno: currentUrl }"
-                ><span class="material-symbols-outlined" aria-hidden="true">fact_check</span
-                >Avaliações</a
-              >
-              <a
-                [routerLink]="['/turmas', group.id, 'gerenciar']"
-                [queryParams]="{ retorno: currentUrl }"
-                ><span class="material-symbols-outlined" aria-hidden="true">edit</span>Editar
-                turma</a
-              >
-              <button
-                [appAction]="group.ativa ? 'archive' : 'unarchive'"
-                class="overview-text-action"
-                type="button"
-                (click)="toggleStatus()"
-              >
-                {{ group.ativa ? 'Arquivar turma' : 'Reativar turma' }}
-              </button>
-            </nav>
-          </article>
         </section>
       }
     }
@@ -399,32 +258,3 @@
     }
   }
 </main>
-<app-modal
-  title="Editar aluno"
-  [open]="!!editingStudent()"
-  [compact]="true"
-  (closed)="closeStudentEditor()"
->
-  <form class="form-grid student-editor" (submit)="$event.preventDefault(); saveStudent()">
-    <label class="field form-grid-wide" for="student-name">
-      Nome do aluno
-      <input
-        id="student-name"
-        type="text"
-        autocomplete="name"
-        required
-        maxlength="100"
-        [formControl]="studentName"
-        [attr.aria-invalid]="studentName.touched && studentName.invalid"
-        [attr.aria-describedby]="editMessage() ? 'student-edit-message' : null"
-      />
-    </label>
-    <app-feedback id="student-edit-message" [message]="editMessage()" [error]="true" />
-    <div class="app-actions end">
-      <button appAction="close" class="app-button form-action danger" type="button" (click)="closeStudentEditor()">
-        Cancelar
-      </button>
-      <button appAction="save" class="app-button form-action primary" type="submit">Salvar alterações</button>
-    </div>
-  </form>
-</app-modal>

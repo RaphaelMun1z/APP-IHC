@@ -15,6 +15,7 @@
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
+  padding-right: 1.25rem;
 }
 .lesson-navigation app-lesson-tabs {
   display: block;
@@ -37,4 +38,10 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+@media (max-width: 48rem) {
+  .lesson-navigation {
+    padding-right: 0.875rem;
+  }
 }

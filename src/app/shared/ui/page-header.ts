@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PageNavigation } from '../../core/navigation/page-navigation';
-import { classListReturnFromUrl } from '../../core/navigation/context';
 import { Action } from './action';
 import { Breadcrumbs } from './breadcrumbs';
 import { ClassesStore } from '../../features/classes/classes.store';
 import { Tooltip } from './tooltip';
+import { DataState } from '../../core/api/data-state';
 
 @Component({
   selector: 'app-page-header',
@@ -36,15 +36,8 @@ import { Tooltip } from './tooltip';
           (click)="togglePin(pin.id)"
         ></button>
       }
-      @if (classEdit(); as edit) {
-        <a
-          appAction="edit"
-          class="icon-button class-edit-action"
-          [routerLink]="['/turmas', edit.id, 'gerenciar']"
-          [queryParams]="{ retorno: edit.returnTo }"
-          aria-label="Editar turma"
-          title="Editar turma"
-        ></a>
+      @if (isClassesPage() && data.ready()) {
+        <a appAction="add" class="app-button primary new-class-action" routerLink="/turma-form">Nova turma</a>
       }
     </div>
     @if (pinMessage()) {
@@ -59,8 +52,13 @@ import { Tooltip } from './tooltip';
 export class PageHeader {
   private readonly router = inject(Router);
   readonly classes = inject(ClassesStore);
+  readonly data = inject(DataState);
   readonly navigation = inject(PageNavigation);
   readonly pinMessage = signal('');
+  readonly isClassesPage = computed(() => {
+    const segments = this.router.parseUrl(this.navigation.url()).root.children['primary']?.segments ?? [];
+    return segments.length === 1 && segments[0].path === 'turmas';
+  });
   readonly classPin = computed(() => {
     const url = this.navigation.url();
     const segments =
@@ -81,13 +79,4 @@ export class PageHeader {
       this.pinMessage.set('Não foi possível atualizar a turma fixada. Tente novamente.');
     }
   }
-  readonly classEdit = computed(() => {
-    const url = this.navigation.url();
-    const segments =
-      this.router.parseUrl(url).root.children['primary']?.segments.map((segment) => segment.path) ??
-      [];
-    const classId = segments[0] === 'turmas' ? segments[1] : undefined;
-    if (!classId || segments[2] === 'gerenciar') return null;
-    return { id: classId, returnTo: classListReturnFromUrl(url, this.router) };
-  });
 }

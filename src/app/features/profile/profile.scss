@@ -13,7 +13,6 @@
   max-width: none;
   min-height: 100%;
   padding: clamp(1.5rem, 5vw, 3.5rem);
-  border-radius: var(--radius-control);
 }
 
 .profile-content {
@@ -91,15 +90,6 @@
   border-radius: 50%;
   background: #16a34a;
   content: '';
-}
-
-.profile-note {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-button);
-  background: var(--color-surface-muted);
-  color: #475569;
-  font-size: var(--font-size-control);
 }
 
 .profile-classes-link {

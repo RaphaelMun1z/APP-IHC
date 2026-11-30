@@ -5,15 +5,15 @@
         <h3>Lançar horas-aula</h3>
         <div class="form-grid">
           <label class="field">
-            Mês
-            <select formControlName="mes">
+            <span>Mês <span class="required-mark" aria-hidden="true">*</span></span>
+            <select formControlName="mes" required>
               @for (label of months; track label) {
                 <option [ngValue]="$index + 1">{{ label }}</option>
               }
             </select>
           </label>
           <label class="field">
-            Ano
+            <span>Ano <span class="required-mark" aria-hidden="true">*</span></span>
             <input
               type="number"
               min="1900"
@@ -30,8 +30,8 @@
               }}</small>
             }
           </label>
-          <label class="field form-grid-wide hours-field">
-            Total de horas-aula no mês
+          <label class="field hours-field">
+            <span>Total de horas-aula no mês <span class="required-mark" aria-hidden="true">*</span></span>
             <input
               type="number"
               min="0"
@@ -59,12 +59,13 @@
         @if (periodRegistered) {
           <app-feedback message="Você já lançou as horas-aula deste mês. Escolha outro período." />
         }
+        <p class="required-note">* Campos obrigatórios</p>
         <div class="monthly-actions">
           <button
             appAction="save"
             class="app-button form-action primary"
             type="submit"
-            [disabled]="form.invalid || periodRegistered || loading() || requests.saving()"
+            [disabled]="periodRegistered || loading() || requests.saving()"
           >
             Salvar lançamento
           </button>
@@ -98,27 +99,22 @@
       <section class="monthly-main" aria-labelledby="period-title">
         <header class="period-header">
           <h2 id="period-title">{{ monthTitle() }}</h2>
-          @if (canStartEntry()) {
-            <button appAction="add" class="primary" type="button" (click)="startEntry()">
+          @if (isProfessor) {
+            @if (!loading() && !loadFailed() && selectedRecords().length) {
+              <p class="period-registered" role="status">Horas-aula já lançadas neste mês.</p>
+            } @else {
+            <button
+              appAction="add"
+              class="primary"
+              type="button"
+              [disabled]="!canStartEntry()"
+              (click)="startEntry()"
+            >
               Lançar horas-aula
             </button>
+            }
           }
         </header>
-        @if (!isProfessor && !loading() && !loadFailed()) {
-          <label class="field standalone-field">
-            Professor
-            <select
-              #teacherFilter
-              [value]="teacherId()"
-              (change)="teacherId.set(teacherFilter.value)"
-            >
-              <option value="">Todos os professores</option>
-              @for (id of availableTeachers(); track id) {
-                <option [value]="id">{{ teacher(id) }}</option>
-              }
-            </select>
-          </label>
-        }
         <app-feedback [message]="message()" [error]="failed()" />
         @if (loadFailed()) {
           <button appAction="refresh" type="button" (click)="load()" [disabled]="loading()">
@@ -141,7 +137,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (row of selectedRecords(); track row.id) {
+                @for (row of visibleRecords(); track row.id) {
                   <tr>
                     @if (!isProfessor) {
                       <td>{{ teacher(row.professorId) }}</td>
@@ -159,6 +155,7 @@
               </tbody>
             </table>
           </app-data-table>
+          <app-pagination [total]="selectedRecords().length" [page]="paging.current()" [size]="paging.size()" (pageChange)="paging.page.set($event)" (sizeChange)="paging.resize($event)" />
         }
       </section>
     }

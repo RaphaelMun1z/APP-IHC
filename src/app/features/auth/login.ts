@@ -40,7 +40,7 @@ export class Login {
       forgot: {
         title: 'Esqueceu a senha?',
         description:
-          'A recuperação de senha ainda não está disponível. Use as credenciais de demonstração do IPB para entrar.',
+          'A recuperação de senha ainda não está disponível.',
       },
       google: {
         title: 'Continuar com Google',
@@ -50,7 +50,7 @@ export class Login {
       signup: {
         title: 'Criar uma conta',
         description:
-          'O cadastro ainda não está disponível. Use sua conta de demonstração do IPB.',
+          'O cadastro ainda não está disponível.',
       },
     };
     this.help.set(messages[kind]);

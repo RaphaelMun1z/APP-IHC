@@ -22,7 +22,7 @@ export class MockSession {
     try {
       sessionStorage.setItem(storageKeys.session, JSON.stringify(user));
     } catch {
-      throw new Error('Permita o armazenamento do navegador para acessar a demonstração.');
+      throw new Error('Permita o armazenamento do navegador para acessar sua conta.');
     }
     this.current.set(user);
     this.sessionError.set('');

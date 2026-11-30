@@ -44,10 +44,6 @@ import { DataState } from '../../core/api/data-state';
             </div>
           </dl>
 
-          @if (mockMode) {
-            <p class="profile-note">Conta demonstrativa. Os registros ficam neste navegador.</p>
-          }
-
           <a class="app-button primary profile-classes-link" routerLink="/turmas"
             >Ir para turmas</a
           >
@@ -65,7 +61,6 @@ export class Profile {
   readonly teacher = computed(() => this.catalog().professores.find(({ id }) => id === this.auth.user()?.id));
   readonly person = computed(() => this.teacher() ?? this.catalog().coordenadores?.find(({ id }) => id === this.auth.user()?.id));
   readonly phone = computed(() => this.teacher()?.telefone);
-  readonly mockMode = !!this.auth.demoAccess;
   readonly initials = computed(() =>
     (this.auth.user()?.nome ?? '')
       .split(' ')

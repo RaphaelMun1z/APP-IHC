@@ -22,7 +22,9 @@ import { animateRouteView } from '../core/navigation/page-transition';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppLayout {
-  readonly pinnedClasses = inject(ClassesStore).pinned;
+  readonly classes = inject(ClassesStore);
+  readonly pinnedClasses = this.classes.pinned;
+  readonly unpinning = signal<ReadonlySet<string>>(new Set());
   readonly data = inject(DataState);
   readonly bootstrap = inject(BootstrapService);
   readonly requests = inject(RequestState);
@@ -46,6 +48,22 @@ export class AppLayout {
     ...(this.isCoordinator() ? [{ path: '/coordenacao', icon: 'school', title: 'Coordenação' }] : []),
   ]);
   readonly storageMessages = computed(() => Object.values(this.storage.errors()));
+  async unpinClass(id: string): Promise<void> {
+    if (this.unpinning().has(id)) return;
+    this.unpinning.update((ids) => new Set(ids).add(id));
+    this.navigationError.set('');
+    try {
+      await this.classes.togglePinned(id);
+    } catch {
+      this.navigationError.set('Não foi possível desafixar a turma. Tente novamente.');
+    } finally {
+      this.unpinning.update((ids) => {
+        const next = new Set(ids);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
   openPinnedClass(select: HTMLSelectElement): void {
     const id = select.value;
     select.selectedIndex = 0;
