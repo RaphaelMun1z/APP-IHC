@@ -1,163 +1,88 @@
 <main class="app-page monthly-page">
-  <div class="surface content-scroll monthly-workspace" [class.form-open]="showForm()">
-    @if (showForm() && isProfessor) {
-      <form [formGroup]="form" (ngSubmit)="save()" class="monthly-entry-form">
-        <h3>Lançar horas-aula</h3>
-        <div class="form-grid">
-          <label class="field">
-            <span>Mês <span class="required-mark" aria-hidden="true">*</span></span>
-            <select formControlName="mes" required>
-              @for (label of months; track label) {
-                <option [ngValue]="$index + 1">{{ label }}</option>
-              }
-            </select>
-          </label>
-          <label class="field">
-            <span>Ano <span class="required-mark" aria-hidden="true">*</span></span>
-            <input
-              type="number"
-              min="1900"
-              max="9999"
-              step="1"
-              formControlName="ano"
-              required
-              [attr.aria-invalid]="form.controls.ano.touched && form.controls.ano.invalid"
-              aria-describedby="ano-error"
-            />
-            @if (form.controls.ano.touched && form.controls.ano.invalid) {
-              <small class="field-error" id="ano-error">{{
-                form.controls.ano.errors | fieldError
-              }}</small>
-            }
-          </label>
-          <label class="field hours-field">
-            <span>Total de horas-aula no mês <span class="required-mark" aria-hidden="true">*</span></span>
-            <input
-              type="number"
-              min="0"
-              max="744"
-              step="0.01"
-              inputmode="decimal"
-              formControlName="totalHorasAula"
-              required
-              [attr.aria-invalid]="
-                form.controls.totalHorasAula.touched && form.controls.totalHorasAula.invalid
-              "
-              aria-describedby="totalHorasAula-error hours-hint"
-            />
-            @if (form.controls.totalHorasAula.touched && form.controls.totalHorasAula.invalid) {
-              <small class="field-error" id="totalHorasAula-error">{{
-                form.controls.totalHorasAula.errors | fieldError
-              }}</small>
-            }
-            <small id="hours-hint"
-              >Informe as horas do mês em formato decimal. Exemplo: 12,5.</small
-            >
-          </label>
-        </div>
-        <app-feedback [message]="message()" [error]="failed()" />
-        @if (periodRegistered) {
-          <app-feedback message="Você já lançou as horas-aula deste mês. Escolha outro período." />
-        }
-        <p class="required-note">* Campos obrigatórios</p>
-        <div class="monthly-actions">
+  <div class="surface content-scroll monthly-workspace">
+    <aside class="period-sidebar" aria-label="Períodos de horas-aula">
+      <h2>Períodos</h2>
+      <nav aria-label="Meses disponíveis">
+        @for (period of periods(); track period) {
           <button
-            appAction="save"
-            class="app-button form-action primary"
-            type="submit"
-            [disabled]="periodRegistered || loading() || requests.saving()"
-          >
-            Salvar lançamento
-          </button>
-          <button
-            appAction="close"
-            class="app-button form-action danger"
             type="button"
-            (click)="closeForm()"
-            [disabled]="requests.saving()"
+            [attr.aria-current]="selectedPeriod() === period ? 'true' : null"
+            (click)="selectPeriod(period)"
           >
-            Fechar formulário
+            {{ formatPeriod(period) }}
           </button>
-        </div>
-      </form>
-    } @else {
-      <aside class="period-sidebar" aria-label="Períodos de horas-aula">
-        <h2>Períodos</h2>
-        <nav aria-label="Meses disponíveis">
-          @for (period of periods(); track period.key) {
-            <button
-              type="button"
-              [attr.aria-current]="selectedPeriod() === period.key ? 'true' : null"
-              (click)="selectPeriod(period.mes, period.ano)"
-            >
-              <span>{{ months[period.mes - 1] }}</span>
-              <small>{{ period.ano }}</small>
-            </button>
-          }
-        </nav>
-      </aside>
-      <section class="monthly-main" aria-labelledby="period-title">
-        <header class="period-header">
-          <h2 id="period-title">{{ monthTitle() }}</h2>
-          @if (isProfessor) {
-            @if (!loading() && !loadFailed() && selectedRecords().length) {
-              <p class="period-registered" role="status">Horas-aula já lançadas neste mês.</p>
-            } @else {
-            <button
-              appAction="add"
-              class="primary"
-              type="button"
-              [disabled]="!canStartEntry()"
-              (click)="startEntry()"
-            >
-              Lançar horas-aula
-            </button>
+        }
+      </nav>
+    </aside>
+    <section class="monthly-main" aria-labelledby="period-title">
+      <header class="period-header">
+        <h2 id="period-title">{{ formatPeriod(selectedPeriod()) }}</h2>
+        <p class="period-total" role="status">
+          {{ hasMissingDuration() ? 'Total parcial no período' : 'Total no período' }}
+          <strong>{{ formatDuration(totalMinutes()) }}</strong>
+        </p>
+      </header>
+      @if (!isProfessor() && teachersInPeriod().length) {
+        <label class="field teacher-filter">
+          <span id="monthly-teacher-label">Professor</span>
+          <select
+            #teacher
+            aria-labelledby="monthly-teacher-label"
+            [value]="selectedTeacher()"
+            (change)="selectTeacher(teacher.value)"
+          >
+            <option value="">Todos os professores</option>
+            @for (teacher of teachersInPeriod(); track teacher[0]) {
+              <option [value]="teacher[0]">{{ teacher[1] }}</option>
             }
-          }
-        </header>
-        <app-feedback [message]="message()" [error]="failed()" />
-        @if (loadFailed()) {
-          <button appAction="refresh" type="button" (click)="load()" [disabled]="loading()">
-            Tentar novamente
-          </button>
-        }
-        <h3 class="table-heading">Horas lançadas no período</h3>
-        @if (loading()) {
-          <app-loading-skeleton label="Carregando lançamentos…" />
-        } @else if (!loadFailed()) {
-          <app-data-table label="Totais de horas lançadas no mês">
-            <table class="monthly-table">
-              <thead>
-                <tr>
-                  @if (!isProfessor) {
-                    <th scope="col">Professor</th>
-                  }
-                  <th scope="col">Período</th>
-                  <th scope="col">Horas lançadas</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of visibleRecords(); track row.id) {
-                  <tr>
-                    @if (!isProfessor) {
-                      <td>{{ teacher(row.professorId) }}</td>
-                    }
-                    <td>{{ months[row.mes - 1] }} de {{ row.ano }}</td>
-                    <td>{{ formatHours(row.totalHorasAula) }} h</td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td [attr.colspan]="isProfessor ? 2 : 3" class="app-empty">
-                      Nenhum lançamento neste período.
-                    </td>
-                  </tr>
+          </select>
+        </label>
+      }
+      @if (hasMissingDuration()) {
+        <p class="duration-note">Aulas sem horário válido na turma ficam fora da soma.</p>
+      }
+      <h3 class="table-heading">Aulas ministradas</h3>
+      <app-data-table label="Aulas ministradas no período">
+        <table class="monthly-table">
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Turma</th>
+              @if (!isProfessor()) {
+                <th scope="col">Professor</th>
+              }
+              <th scope="col">Conteúdo</th>
+              <th scope="col">Duração</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of visibleRows(); track row.lesson.id) {
+              <tr>
+                <td>{{ formatDate(row.lesson.data) }}</td>
+                <td>{{ row.group }}</td>
+                @if (!isProfessor()) {
+                  <td>{{ row.teacher }}</td>
                 }
-              </tbody>
-            </table>
-          </app-data-table>
-          <app-pagination [total]="selectedRecords().length" [page]="paging.current()" [size]="paging.size()" (pageChange)="paging.page.set($event)" (sizeChange)="paging.resize($event)" />
-        }
-      </section>
-    }
+                <td>{{ row.lesson.licoes.join(', ') }}</td>
+                <td>{{ row.minutes === null ? 'Indisponível' : formatDuration(row.minutes) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="isProfessor() ? 4 : 5" class="app-empty">
+                  Nenhuma aula com chamada registrada neste período.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-data-table>
+      <app-pagination
+        [total]="rows().length"
+        [page]="paging.current()"
+        [size]="paging.size()"
+        (pageChange)="paging.page.set($event)"
+        (sizeChange)="paging.resize($event)"
+      />
+    </section>
   </div>
 </main>

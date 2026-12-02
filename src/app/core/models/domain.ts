@@ -62,13 +62,6 @@ export interface TeachingAssignment {
   readonly professorId: string;
   readonly turmaId: string;
 }
-export interface MonthlyTimeRecord {
-  readonly id: string;
-  readonly professorId: string;
-  readonly mes: number;
-  readonly ano: number;
-  readonly totalHorasAula: number;
-}
 export interface ClassMeeting {
   readonly dia: number;
   readonly inicio: string;
@@ -104,8 +97,12 @@ export interface Lesson {
   readonly notas: string;
   readonly professorId: string;
   readonly atualizadoEm: string;
+  readonly duracaoMinutos?: number;
 }
-export type LessonInput = Omit<Lesson, 'id' | 'professorId' | 'atualizadoEm' | 'licaoIds'> & {
+export type LessonInput = Omit<
+  Lesson,
+  'id' | 'professorId' | 'atualizadoEm' | 'licaoIds' | 'duracaoMinutos'
+> & {
   readonly id?: string;
 };
 export type AttendanceMark = 'presente' | 'falta' | null;

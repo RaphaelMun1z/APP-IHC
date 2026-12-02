@@ -3,13 +3,14 @@ import { StorageService } from '../../data/storage.service';
 import { storageKeys } from '../../data/storage-keys';
 import { isAttendance, normalizeAttendance } from '../../data/validators';
 import type { AttendanceData, AttendanceDay } from '../../models/domain';
-import { requirePastDate } from '../../../shared/utils/dates';
 import { MockClassesRepository } from './classes.repository';
+import { MockLessonsRepository } from './lessons.repository';
 
 @Injectable({ providedIn: 'root' })
 export class MockAttendanceRepository {
   private readonly storage = inject(StorageService);
   private readonly classes = inject(MockClassesRepository);
+  private readonly lessons = inject(MockLessonsRepository);
   private readonly all = this.storage.collection<AttendanceData>(
     storageKeys.attendance,
     {},
@@ -23,8 +24,13 @@ export class MockAttendanceRepository {
   );
   saveMonth(classId: string, days: Readonly<Record<string, AttendanceDay>>): void {
     const group = this.classes.require(classId, true);
+    const previous = this.all()[classId] ?? {};
+    const lessonDates = new Set(
+      this.lessons.records().filter(({ turmaId }) => turmaId === classId).map(({ data }) => data),
+    );
     for (const [date, marks] of Object.entries(days)) {
-      requirePastDate(date);
+      if (!lessonDates.has(date))
+        throw new Error('A chamada exige uma aula cadastrada para esta turma na data informada.');
       if (
         Object.entries(marks).some(
           ([id, mark]) =>
@@ -34,7 +40,6 @@ export class MockAttendanceRepository {
       )
         throw new Error('A frequência contém alunos ou marcações inválidas.');
     }
-    const previous = this.all()[classId] ?? {};
     // Keep historical marks for students subsequently removed from the class.
     const updated = Object.fromEntries(
       Object.entries(days).map(([date, marks]) => [date, { ...previous[date], ...marks }]),

@@ -3,8 +3,8 @@
     @if (unavailable) {
       <p class="app-empty">Turma não encontrada. Confira a lista de turmas e tente novamente.</p>
     } @else {
-      <form class="management-form form-wizard" [formGroup]="form" (ngSubmit)="save()">
-        <div class="form-wizard-layout">
+      <form class="management-form form-wizard" [formGroup]="form" (ngSubmit)="saveChanges(true)">
+        <div class="form-wizard-layout" [attr.inert]="requests.saving() ? '' : null">
           <nav class="form-wizard-sidebar" aria-label="Etapas do formulário">
             <ol>
               @for (item of steps; track item.title) {
@@ -210,7 +210,7 @@
                   >
                 </button>
               } @else {
-                <button appAction="save" class="app-button form-action primary" type="submit"
+                <button appAction="save" class="app-button form-action primary" type="submit" [disabled]="requests.saving()"
                 >Salvar turma</button>
               }
               <a appAction="close" class="app-button form-action danger" [routerLink]="backLink">Cancelar</a>

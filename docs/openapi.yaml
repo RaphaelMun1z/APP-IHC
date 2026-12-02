@@ -379,73 +379,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
               example: { code: FORBIDDEN, message: Ação reservada à coordenação pedagógica. }
-  /pontos-mensais:
-    get:
-      operationId: listMonthlyTime
-      summary: Consultar pontos mensais
-      description: O professor consulta seus lançamentos. A coordenação consulta todos os lançamentos.
-      tags: [Ponto mensal]
-      x-authorized-role: [professor, coordenacao]
-      responses:
-        '200':
-          description: Lista de lançamentos.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [items, total]
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/MonthlyTimeRecord'
-                  total: { type: integer, minimum: 0 }
-              example:
-                items:
-                  - { id: ponto-01, professorId: professor-01, mes: 11, ano: 2026, totalHorasAula: 12.5 }
-                total: 1
-    post:
-      operationId: createMonthlyTime
-      summary: Registrar horas-aula do mês
-      description: Cria um único lançamento por professor, mês e ano. Após o registro, o total é definitivo. O total é informado em horas decimais.
-      tags: [Ponto mensal]
-      x-authorized-role: professor
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/MonthlyTimeInput'
-            example: { mes: 11, ano: 2026, totalHorasAula: 12.5 }
-      responses:
-        '201':
-          description: Ponto salvo.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MonthlyTimeRecord'
-              example: { id: ponto-01, professorId: professor-01, mes: 11, ano: 2026, totalHorasAula: 12.5 }
-        '403':
-          description: Apenas o professor pode lançar o próprio ponto.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example: { code: FORBIDDEN, message: O ponto mensal deve ser lançado pelo professor. }
-        '409':
-          description: Já existe um lançamento do professor para esse período.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example: { code: MONTHLY_TIME_EXISTS, message: Você já lançou as horas-aula deste mês. Escolha outro período. }
-        '422':
-          description: Mês, ano ou total inválido.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example: { code: DOMAIN_ERROR, message: Total de horas-aula inválido. }
   /alunos:
     get:
       operationId: listStudents
@@ -1431,6 +1364,7 @@ paths:
                     notas: Atividade em grupo.
                     professorId: professor-01
                     atualizadoEm: 2026-11-09T12:00:00.000Z
+                    duracaoMinutos: 100
                 total: 1
         '401':
           description: Credenciais inválidas ou sessão ausente/expirada.
@@ -1471,7 +1405,8 @@ paths:
       operationId: createLesson
       summary: Registrar aula
       description:
-        Turma existente e ativa; na edição, turma anterior também ativa. Data civil válida até hoje.
+        Turma existente e ativa. Data civil válida em um dos dias da semana da grade da turma.
+        A data pode ser futura.
         Curso/módulo existente, ao menos uma lição e todas pertencentes ao módulo selecionado. Tipo
         regular/revisao/PR1/PR2/PR3. notas permite vazio e tem limite de 600 antes de trim. Uma aula por
         turma/data. Professor original é preservado na edição; atualizadoEm é atualizado. Curso e módulo podem
@@ -1590,7 +1525,8 @@ paths:
       operationId: updateLesson
       summary: Editar registro de aula
       description:
-        Turma existente e ativa; na edição, turma anterior também ativa. Data civil válida até hoje.
+        Turma atual e anterior existentes e ativas. Datas futuras são aceitas. Ao alterar a turma ou
+        a data, o dia da semana deve fazer parte da grade da turma informada.
         Curso/módulo existente, ao menos uma lição e todas pertencentes ao módulo selecionado. Tipo
         regular/revisao/PR1/PR2/PR3. notas permite vazio e tem limite de 600 antes de trim. Uma aula por
         turma/data. Professor original é preservado na edição; atualizadoEm é atualizado. Curso e módulo podem
@@ -1769,10 +1705,11 @@ paths:
       operationId: saveAttendance
       summary: Mesclar chamadas alteradas
       description:
-        Turma existente e ativa. Cada data deve ser válida até hoje. Novas marcas apenas de alunos
-        atualmente matriculados; valores presente/falta/null. Mescla somente datas/alunos enviados; null limpa
-        marca. {} é permitido. Preserva chamadas e alunos omitidos. Edição de chamada passada exige ativação
-        explícita na interface, não um novo campo HTTP. Não valida dias de encontro nem existência de aula.
+        Turma existente e ativa. Cada data deve corresponder a uma aula registrada para a própria turma.
+        Para aulas anteriores ou futuras, a interface exige o desbloqueio da data antes da edição.
+        Novas marcas apenas de alunos atualmente
+        matriculados, com valores presente/falta/null. Mescla somente datas e alunos enviados, e null
+        limpa a marca. {} é permitido. Preserva chamadas e alunos omitidos.
       tags:
         - Frequência
       x-authorized-role: [professor, coordenacao]
@@ -1841,7 +1778,7 @@ paths:
                 $ref: '#/components/schemas/ApiError'
               example:
                 code: DOMAIN_ERROR
-                message: Informe um nome com até 100 caracteres.
+                message: A chamada exige uma aula cadastrada para esta turma na data informada.
         '500':
           description: Erro interno; simulável por configuração.
           content:
@@ -2382,21 +2319,6 @@ components:
       properties:
         professorId: { type: string }
         turmaId: { type: string }
-    MonthlyTimeInput:
-      type: object
-      required: [mes, ano, totalHorasAula]
-      properties:
-        mes: { type: integer, minimum: 1, maximum: 12 }
-        ano: { type: integer, minimum: 1900, maximum: 9999 }
-        totalHorasAula: { type: number, minimum: 0, maximum: 744, description: Até duas casas decimais. }
-    MonthlyTimeRecord:
-      allOf:
-        - $ref: '#/components/schemas/MonthlyTimeInput'
-        - type: object
-          required: [id, professorId]
-          properties:
-            id: { type: string }
-            professorId: { type: string }
     CatalogRegistration:
       type: object
       required: [tipo]
@@ -2498,7 +2420,7 @@ components:
           description: Turma existente e ativa.
         data:
           type: string
-          description: Data civil local, sem horário; não pode ser futura em mutações.
+          description: Data civil local, passada ou futura, conforme a grade semanal da turma.
           format: date
         cursoId:
           type: string
@@ -2543,7 +2465,7 @@ components:
           description: Turma existente e ativa.
         data:
           type: string
-          description: Data civil local, sem horário; não pode ser futura em mutações.
+          description: Data civil local da aula, passada ou futura.
           format: date
         cursoId:
           type: string
@@ -2580,6 +2502,15 @@ components:
         professorId:
           type: string
           description: Professor autor da gravação.
+        duracaoMinutos:
+          type: integer
+          minimum: 1
+          maximum: 1439
+          description: >
+            Duração calculada ao registrar a aula, pelo horário da turma no dia da semana.
+            Para registros antigos fora da grade, usa-se o horário padrão da turma. O campo pode estar ausente
+            em registros antigos ou sem horário válido. A duração registrada é preservada
+            em edições que mantêm a turma e a data.
       required:
         - id
         - turmaId

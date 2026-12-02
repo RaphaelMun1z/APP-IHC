@@ -20,9 +20,6 @@ li {
 .lesson-context-tabs {
   margin: 1rem 0;
 }
-.lesson-overview {
-  grid-auto-rows: minmax(12.5rem, auto);
-}
 .lesson-content-tags {
   display: flex;
   flex-wrap: wrap;
@@ -42,9 +39,6 @@ li {
 .notes {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.details-table {
-  overflow: visible;
 }
 table {
   width: 100%;

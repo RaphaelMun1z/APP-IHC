@@ -17,7 +17,11 @@ O acesso demonstrativo aceita os usuários `professor` e `coordenacao` com a sen
 
 Em **Coordenação**, cadastre cursos, módulos, lições, professores e coordenadores. Cada turma pode ter vários professores vinculados. No perfil de professor, novas turmas usam automaticamente a conta conectada. Cadastros de pessoas no catálogo representam dados pedagógicos. As contas de demonstração são independentes.
 
-Os dados do aluno podem ser editados na aba **Alunos** da turma. Novos vínculos recebem a data de matrícula. Matrículas antigas aparecem com a data como não informada. Em **Lançamento de horas-aula**, o professor lança o total mensal em horas decimais e a coordenação consulta os lançamentos.
+Os dados do aluno podem ser editados na aba **Alunos** da turma. Novos vínculos recebem a data de matrícula. Matrículas antigas aparecem com a data como não informada.
+
+O professor pode preparar aulas futuras nos dias da semana previstos na grade da turma. A frequência mensal mostra os dias da grade e de aulas cadastradas. É possível editar a chamada de uma aula cadastrada hoje diretamente. Para aulas anteriores ou futuras, é necessário desbloquear a data antes de marcar.
+
+Em **Lançamento de horas-aula**, a aula entra no total do mês após salvar a chamada com pelo menos uma presença ou falta na mesma turma e data. A duração usa o horário do dia da aula. Registros antigos sem duração salva usam a grade atual, com o horário padrão da turma para datas fora da grade. O professor consulta suas aulas e a coordenação pode consultar o total geral ou por professor.
 
 ## Integração REST e troca da fonte
 

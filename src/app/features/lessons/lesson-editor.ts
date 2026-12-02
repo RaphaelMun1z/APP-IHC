@@ -8,13 +8,15 @@ import { ClassesStore } from '../classes/classes.store';
 import { LessonsStore } from './lessons.store';
 import type { LessonType } from '../../core/models/domain';
 import { lessonTypes } from '../../core/models/domain';
+import { classMeetings, lessonDateIssue } from '../../core/data/academic-records';
 import type { UnsavedChanges } from '../../core/navigation/unsaved-changes';
 import { Feedback } from '../../shared/ui/feedback';
 import { errorMessage, toggleValue } from '../../shared/utils/errors';
-import { isDate, localDate } from '../../shared/utils/dates';
+import { isDate, localDate, weekdays } from '../../shared/utils/dates';
 import { safeReturn } from '../../core/auth/auth.guards';
 import { restoreOnReload } from '../../core/navigation/form-draft';
 import { FieldError } from '../../shared/ui/field-error';
+import { RequestState } from '../../core/api/request-state';
 
 @Component({
   selector: 'app-lesson-editor',
@@ -26,6 +28,7 @@ import { FieldError } from '../../shared/ui/field-error';
 export class LessonEditor implements UnsavedChanges {
   readonly classes = inject(ClassesStore);
   private readonly lessons = inject(LessonsStore);
+  readonly requests = inject(RequestState);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly requestedDate = this.route.snapshot.queryParamMap.get('data');
@@ -69,6 +72,15 @@ export class LessonEditor implements UnsavedChanges {
   private readonly value = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
+  private readonly group = computed(() => this.classes.get(this.value().turmaId ?? ''));
+  readonly meetingDays = computed(() => {
+    const group = this.group();
+    return group ? classMeetings(group).map(({ dia }) => weekdays[dia]).join(', ') : '';
+  });
+  readonly dateError = computed(() => {
+    const date = this.value().data;
+    return date ? lessonDateIssue(this.group(), date, this.existing) : null;
+  });
   readonly modules = computed(() => this.classes.course(this.value().cursoId ?? '')?.modulos ?? []);
   readonly availableLessons = computed(
     () =>
@@ -76,7 +88,6 @@ export class LessonEditor implements UnsavedChanges {
   );
   readonly selectedLessons = computed(() => this.value().licoes ?? []);
   readonly types = Object.entries(lessonTypes).map(([value, label]) => ({ value, label }));
-  readonly today = localDate();
   readonly steps = [
     { title: 'Informações da aula' },
     { title: 'Lições' },
@@ -145,25 +156,22 @@ export class LessonEditor implements UnsavedChanges {
       this.form.controls.moduloId.markAsTouched();
       this.form.controls.tipo.markAsTouched();
       this.form.controls.data.markAsTouched();
-      if (values.data && (!isDate(values.data) || values.data > this.today))
-        this.form.controls.data.setErrors({ lessonDate: true });
-    }
-    if (
-      this.step() === 0 &&
-      (!values.turmaId ||
+      if (
+        !values.turmaId ||
         !values.cursoId ||
         !values.moduloId ||
         !values.tipo ||
-        !isDate(values.data) ||
-        values.data > this.today)
-    ) {
-      this.isError.set(true);
-      this.message.set(this.implicitClass && (!values.cursoId || !values.moduloId)
-        ? 'Confira o curso e o módulo vinculados a esta aula.'
-        : this.implicitClass
-          ? 'Confira o tipo de aula e informe uma data válida até hoje.'
-          : 'Confira os campos obrigatórios e informe uma data válida até hoje.');
-      return;
+        !values.data ||
+        this.dateError()
+      ) {
+        this.isError.set(true);
+        this.message.set(
+          this.implicitClass && (!values.cursoId || !values.moduloId)
+            ? 'Confira o curso e o módulo vinculados a esta aula.'
+            : 'Confira os campos da aula.',
+        );
+        return;
+      }
     }
     if (this.step() === 1 && !values.licoes.length) {
       this.isError.set(true);
@@ -174,37 +182,41 @@ export class LessonEditor implements UnsavedChanges {
     this.step.update((step) => Math.min(2, step + 1));
     this.furthestStep.update((furthest) => Math.max(furthest, this.step()));
   }
-  async save(): Promise<void> {
-    const date = this.form.controls.data.value;
-    if (date && (!isDate(date) || date > this.today))
-      this.form.controls.data.setErrors({ lessonDate: true });
-    if (this.form.invalid) {
+  async saveChanges(navigateAfterSave = false): Promise<boolean> {
+    if (this.requests.saving()) return false;
+    const dateError = this.dateError();
+    if (this.form.invalid || dateError) {
       this.form.markAllAsTouched();
       this.isError.set(true);
       this.message.set('Confira os campos obrigatórios e o limite de 600 caracteres.');
-      this.step.set(this.form.controls.notas.invalid ? 2 : 0);
-      return;
+      this.step.set(this.form.controls.notas.invalid && !dateError ? 2 : 0);
+      return false;
     }
     const values = this.form.getRawValue();
-    if (!isDate(values.data) || values.data > this.today || !values.licoes.length) {
+    if (!values.licoes.length) {
       this.isError.set(true);
-      this.message.set('Informe uma data válida até hoje e selecione pelo menos uma lição.');
-      this.step.set(!isDate(values.data) || values.data > this.today ? 0 : 1);
-      return;
+      this.message.set('Selecione pelo menos uma lição.');
+      this.furthestStep.update((step) => Math.max(step, 1));
+      this.step.set(1);
+      return false;
     }
     try {
-      const saved = await this.lessons.save({ ...this.form.getRawValue(), id: this.recordId() });
+      const saved = await this.lessons.save({ ...values, id: this.recordId() });
       this.recordId.set(saved.id);
       this.form.markAsPristine();
       this.isError.set(false);
       this.saved.set(true);
       this.message.set('Aula salva. O registro já está disponível na auditoria.');
-      void this.router.navigate(['/turmas', saved.turmaId, 'registros', saved.id], {
-        queryParams: { retorno: this.recordReturn() },
-      });
+      if (navigateAfterSave) {
+        void this.router.navigate(['/turmas', saved.turmaId, 'registros', saved.id], {
+          queryParams: { retorno: this.recordReturn() },
+        });
+      }
+      return true;
     } catch (error: unknown) {
       this.isError.set(true);
       this.message.set(errorMessage(error));
+      return false;
     }
   }
   private recordReturn(): string {

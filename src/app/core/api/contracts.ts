@@ -6,7 +6,7 @@ import type {
   Criterion,
   LegacyAssessment,
   Lesson,
-  MonthlyTimeRecord,
+  LessonInput,
   SchoolClass,
   Session,
   Student,
@@ -18,9 +18,8 @@ import type {
 // DTOs intentionally keep the field names already used by the application.
 export type ClassDto = SchoolClass;
 export type ClassRequest = Omit<SchoolClass, 'id'>;
-export type MonthlyTimeRequest = Pick<MonthlyTimeRecord, 'mes' | 'ano' | 'totalHorasAula'>;
 export type LessonDto = Lesson;
-export type LessonRequest = Omit<Lesson, 'id' | 'professorId' | 'atualizadoEm' | 'licaoIds'>;
+export type LessonRequest = Omit<LessonInput, 'id'>;
 export interface LoginRequest {
   readonly username: string;
   readonly password: string;

@@ -19,6 +19,7 @@
           <form
             class="form-grid"
             #cadastro="ngForm"
+            [attr.inert]="requests.saving() ? '' : null"
             (ngSubmit)="register(cadastro)"
             (input)="catalogMessage.set('')"
             (change)="catalogMessage.set('')"
@@ -133,7 +134,7 @@
         <section class="form-wizard-panel form-grid">
           <label class="field"
             ><span>Turma <span class="required-mark" aria-hidden="true">*</span></span>
-            <select [value]="classId()" (change)="changeClass($event)" required>
+            <select [value]="classId()" (change)="changeClass($event)" [disabled]="requests.saving()" required>
               <option value="">Selecione</option>
               @for (group of classes.accessible(); track group.id) {
                 <option [value]="group.id">{{ group.nome }}</option>
@@ -149,6 +150,7 @@
                     <input
                       type="checkbox"
                       [checked]="selected().includes(teacher.id)"
+                      [disabled]="requests.saving()"
                       (change)="toggle(teacher.id)"
                     />
                     <span>{{ teacher.nome }}</span>

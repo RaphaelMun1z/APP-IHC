@@ -17,3 +17,15 @@ main {
   align-items: flex-start;
   gap: var(--space-4);
 }
+
+@media (max-width: 56rem), (pointer: coarse) and (max-height: 30rem) {
+  :host,
+  .not-found-page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  main {
+    overflow: visible;
+  }
+}

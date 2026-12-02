@@ -18,12 +18,10 @@ import { animateRouteView } from '../../core/navigation/page-transition';
           <nav class="context-tabs" aria-label="Navegação da turma">
             @for (tab of tabs; track tab.path) {
               <a
-                #tabLink
                 [routerLink]="['/turmas', id(), tab.path]"
                 [queryParams]="tabParams(tab.path)"
                 [class.active]="isSelected(tab.path)"
                 [attr.aria-current]="isSelected(tab.path) ? 'page' : null"
-                (click)="revealTab(tabLink)"
                 ><span class="material-symbols-outlined" aria-hidden="true">{{ tab.icon }}</span
                 >{{ tab.title }}</a
               >
@@ -75,9 +73,6 @@ export class ClassShell {
   }
   animateSection(): void {
     animateRouteView('.class-workspace > router-outlet + *');
-  }
-  revealTab(link: HTMLAnchorElement): void {
-    link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   isSelected(path: string): boolean {
     return (

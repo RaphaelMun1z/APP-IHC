@@ -1,82 +1,111 @@
-<a class="skip-link" href="#page-content">Pular para o conteúdo</a>
+<a class="skip-link" href="#page-content" [attr.inert]="menuOpen() ? '' : null"
+  >Pular para o conteúdo</a
+>
 <aside class="turmas-topbar" aria-label="Navegação principal">
-  <a class="turmas-brand" routerLink="/turmas" aria-label="Turmas"
-    ><img src="assets/ipb_logo.png" alt="IPB"
-  /></a>
-  <nav class="turmas-nav" aria-label="Menu principal">
-    @for (item of navigation(); track item.path) {
-      <a
-        [routerLink]="item.path"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        [attr.aria-label]="item.title"
-        [title]="item.title"
-        ><span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span
-        ><span class="nav-label">{{ item.title }}</span></a
-      >
-    }
-    @if (pinnedClasses().length) {
-      <section class="pinned-classes" aria-labelledby="pinned-title">
-        <h2 id="pinned-title">Turmas fixadas</h2>
-        <ul>
-          @for (group of pinnedClasses(); track group.id) {
-            <li class="pinned-class">
-              <a [routerLink]="['/turmas', group.id]" routerLinkActive="active"
-                ariaCurrentWhenActive="location" [title]="group.nome">
-                <span class="pinned-class-info">
-                  <strong>{{ group.nome }}</strong>
-                  @if (classes.course(group.cursoId); as course) {
-                    <span class="pinned-course">{{ course.nome }}</span>
-                  }
-                </span>
-              </a>
-              <button class="unpin-button" type="button" (click)="unpinClass(group.id)"
-                [disabled]="unpinning().has(group.id)" [attr.aria-label]="'Desafixar ' + group.nome"
-                title="Desafixar turma">
-                <span class="material-symbols-outlined" aria-hidden="true">push_pin</span>
-              </button>
-            </li>
-          }
-        </ul>
-        <label class="pinned-picker" title="Turmas fixadas">
-          <span class="material-symbols-outlined" aria-hidden="true">push_pin</span>
-          <select #picker aria-labelledby="pinned-title" (change)="openPinnedClass(picker)">
-            <option value="" disabled selected>Turmas fixadas</option>
-            @for (group of pinnedClasses(); track group.id) {
-              <option [value]="group.id">{{ group.nome }}</option>
-            }
-          </select>
-        </label>
-      </section>
-    }
-  </nav>
-  <section class="sidebar-account" aria-label="Conta do usuário">
-    <a
-      class="account-profile"
-      routerLink="/perfil"
-      aria-label="Meu perfil"
-      aria-describedby="sidebar-user-name sidebar-user-role"
-      [title]="auth.user()?.nome ?? ''"
-    >
-      <span class="turmas-avatar" aria-hidden="true">{{ initials() }}</span>
-      <span class="account-info"
-        ><strong id="sidebar-user-name">{{ auth.user()?.nome }}</strong
-        ><small id="sidebar-user-role">{{ isCoordinator() ? 'Coordenação' : 'Professor' }}</small></span
-      >
-    </a>
+  <div class="site-toolbar">
+    <a class="turmas-brand" routerLink="/turmas" aria-label="Turmas"
+      ><img src="assets/ipb_logo.png" alt="IPB"
+    /></a>
     <button
-      class="logout-button"
+      #menuToggle
+      class="menu-toggle"
       type="button"
-      (click)="logout()"
-      aria-label="Sair do sistema"
-      title="Sair do sistema"
+      aria-controls="navigation-panel"
+      [attr.aria-expanded]="menuOpen()"
+      [attr.aria-label]="menuOpen() ? 'Fechar menu de navegação' : 'Abrir menu de navegação'"
+      (click)="toggleMenu()"
     >
-      <span class="material-symbols-outlined" aria-hidden="true">logout</span
-      ><span class="nav-label">Sair do sistema</span>
+      <span class="material-symbols-outlined" aria-hidden="true">{{
+        menuOpen() ? 'close' : 'menu'
+      }}</span>
     </button>
-  </section>
+  </div>
+  @if (menuOpen()) {
+    <button
+      class="menu-backdrop"
+      type="button"
+      tabindex="-1"
+      aria-hidden="true"
+      (click)="closeMenu()"
+    ></button>
+  }
+  <div #navigationPanel id="navigation-panel" class="navigation-panel" [class.is-open]="menuOpen()">
+    <nav class="turmas-nav" aria-label="Menu principal">
+      @for (item of navigation(); track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          [attr.aria-label]="item.title"
+          ><span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span
+          ><span class="nav-label">{{ item.title }}</span></a
+        >
+      }
+      @if (pinnedClasses().length) {
+        <section class="pinned-classes" aria-labelledby="pinned-title">
+          <h2 id="pinned-title">Turmas fixadas</h2>
+          <ul>
+            @for (group of pinnedClasses(); track group.id) {
+              <li class="pinned-class">
+                <a
+                  [routerLink]="['/turmas', group.id]"
+                  routerLinkActive="active"
+                  ariaCurrentWhenActive="location"
+                  [title]="group.nome"
+                >
+                  <span class="pinned-class-info">
+                    <strong>{{ group.nome }}</strong>
+                    @if (classes.course(group.cursoId); as course) {
+                      <span class="pinned-course">{{ course.nome }}</span>
+                    }
+                  </span>
+                </a>
+                <button
+                  class="unpin-button"
+                  type="button"
+                  (click)="unpinClass(group.id)"
+                  [disabled]="unpinning().has(group.id)"
+                  [attr.aria-label]="'Desafixar ' + group.nome"
+                  title="Desafixar turma"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">push_pin</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </nav>
+    <section class="sidebar-account" aria-label="Conta do usuário">
+      <a
+        class="account-profile"
+        routerLink="/perfil"
+        aria-label="Meu perfil"
+        aria-describedby="sidebar-user-name sidebar-user-role"
+        [title]="auth.user()?.nome ?? ''"
+      >
+        <span class="turmas-avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="account-info"
+          ><strong id="sidebar-user-name">{{ auth.user()?.nome }}</strong
+          ><small id="sidebar-user-role">{{
+            isCoordinator() ? 'Coordenação' : 'Professor'
+          }}</small></span
+        >
+      </a>
+      <button
+        class="logout-button"
+        type="button"
+        (click)="logout()"
+        aria-label="Sair do sistema"
+        title="Sair do sistema"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">logout</span
+        ><span class="nav-label">Sair do sistema</span>
+      </button>
+    </section>
+  </div>
 </aside>
-<div id="page-content" tabindex="-1">
+<div #pageContent id="page-content" tabindex="-1" [attr.inert]="menuOpen() ? '' : null">
   <app-page-header />
   <div class="page-view">
     @if (data.ready()) {

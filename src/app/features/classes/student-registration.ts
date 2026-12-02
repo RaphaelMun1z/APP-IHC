@@ -98,7 +98,7 @@ export class StudentRegistration implements UnsavedChanges {
           `https://viacep.com.br/ws/${cep}/json/`,
         ).pipe(timeout(10000)),
       );
-      if (details.controls['cep'].value.replace(/\D/g, '') !== cep) return;
+      if (this.requests.saving() || details.controls['cep'].value.replace(/\D/g, '') !== cep) return;
       if (result.erro) {
         this.cepMessage.set('CEP não encontrado. Confira o número e tente novamente.');
         return;
@@ -122,7 +122,8 @@ export class StudentRegistration implements UnsavedChanges {
     }
   }
 
-  async save(): Promise<void> {
+  async saveChanges(navigateAfterSave = false): Promise<boolean> {
+    if (this.requests.saving()) return false;
     this.form.markAllAsTouched();
     const birthDate = this.form.controls.details.controls['dataNascimento'];
     if (birthDate.value && (!isDate(birthDate.value) || birthDate.value > this.today))
@@ -130,14 +131,14 @@ export class StudentRegistration implements UnsavedChanges {
     if (this.form.invalid) {
       this.isError.set(true);
       this.message.set('Confira o nome e os dados informados.');
-      return;
+      return false;
     }
 
     const group = this.group();
     if (!group?.ativa) {
       this.isError.set(true);
       this.message.set('Esta turma está arquivada e não permite novas matrículas.');
-      return;
+      return false;
     }
 
     try {
@@ -145,10 +146,12 @@ export class StudentRegistration implements UnsavedChanges {
       if (this.studentId) await this.classes.updateStudent(group.id, this.studentId, input);
       else await this.classes.addStudent(group.id, input);
       this.form.markAsPristine();
-      void this.router.navigateByUrl(this.backLink);
+      if (navigateAfterSave) void this.router.navigateByUrl(this.backLink);
+      return true;
     } catch (error: unknown) {
       this.isError.set(true);
       this.message.set(errorMessage(error));
+      return false;
     }
   }
 }

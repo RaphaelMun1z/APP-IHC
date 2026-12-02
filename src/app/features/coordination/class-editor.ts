@@ -15,6 +15,7 @@ import type { ClassMeeting } from '../../core/models/domain';
 import { ConfirmDialogService } from '../../shared/ui/confirm-dialog';
 import { restoreOnReload } from '../../core/navigation/form-draft';
 import { FieldError } from '../../shared/ui/field-error';
+import { RequestState } from '../../core/api/request-state';
 @Component({
   selector: 'app-class-editor',
   imports: [Action, ReactiveFormsModule, RouterLink, Feedback, FieldError],
@@ -26,6 +27,7 @@ export class ClassEditor implements UnsavedChanges {
   readonly classes = inject(ClassesStore);
   private readonly auth = inject(AuthService);
   private readonly confirm = inject(ConfirmDialogService);
+  readonly requests = inject(RequestState);
   private readonly router = inject(Router);
   private readonly classId = contextParam(inject(ActivatedRoute).snapshot, 'turma');
   readonly back = returnTo(
@@ -152,22 +154,25 @@ export class ClassEditor implements UnsavedChanges {
     this.step.update((current) => Math.min(this.steps.length - 1, current + 1));
     this.furthestStep.update((furthest) => Math.max(furthest, this.step()));
   }
-  async save(): Promise<void> {
+  async saveChanges(navigateAfterSave = false): Promise<boolean> {
+    if (this.requests.saving()) return false;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.message.set('Preencha os dados obrigatórios da turma.');
       this.step.set(0);
-      return;
+      return false;
     }
     if (!this.validSchedule()) {
       this.message.set('Selecione um dia e informe um intervalo válido em cada dia de aula.');
+      this.furthestStep.update((step) => Math.max(step, 1));
       this.step.set(1);
-      return;
+      return false;
     }
     if (!this.students().length) {
       this.message.set('Selecione pelo menos um aluno.');
+      this.furthestStep.set(2);
       this.step.set(2);
-      return;
+      return false;
     }
     try {
       if (
@@ -178,7 +183,7 @@ export class ClassEditor implements UnsavedChanges {
           confirmLabel: 'Arquivar',
           confirmIcon: 'archive',
         }))
-      ) return;
+      ) return false;
       const saved = await this.classes.save({
         ...this.form.getRawValue(),
         id: this.existing?.id ?? '',
@@ -190,11 +195,15 @@ export class ClassEditor implements UnsavedChanges {
       });
       this.form.markAsPristine();
       this.selectionDirty.set(false);
-      void this.router.navigateByUrl(
-        this.existing ? this.back : `/turmas/${saved.id}/visao-geral?retorno=%2Fturmas`,
-      );
+      if (navigateAfterSave) {
+        void this.router.navigateByUrl(
+          this.existing ? this.back : `/turmas/${saved.id}/visao-geral?retorno=%2Fturmas`,
+        );
+      }
+      return true;
     } catch (error: unknown) {
       this.message.set(errorMessage(error));
+      return false;
     }
   }
   readonly backLink = inject(Router).parseUrl(this.back);

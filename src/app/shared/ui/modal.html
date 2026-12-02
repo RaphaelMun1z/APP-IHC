@@ -4,14 +4,16 @@
   [attr.closedby]="confirmation() ? 'any' : 'closerequest'"
   [class.compact]="compact()"
   [attr.aria-labelledby]="titleId"
-  (close)="closed.emit()"
-  (cancel)="closed.emit()"
+  [attr.aria-describedby]="descriptionId()"
+  (close)="closed.emit(dialog.returnValue)"
 >
   <header>
     <h2 [id]="titleId">{{ title() }}</h2>
-    <button type="button" aria-label="Fechar janela" title="Fechar janela" (click)="dialog.close()">
-      <span class="material-symbols-outlined" aria-hidden="true">close</span>
-    </button>
+    @if (showCloseButton()) {
+      <button type="button" aria-label="Fechar janela" title="Fechar janela" (click)="dialog.close()">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    }
   </header>
   <div class="body"><ng-content /></div>
 </dialog>

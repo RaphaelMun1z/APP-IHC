@@ -1,5 +1,6 @@
 /* O layout preenche a tela; os controles mantêm dimensões legíveis. */
 :host {
+  display: block;
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
@@ -106,7 +107,6 @@
 
 .app-login-field {
   position: relative;
-  height: 3.5rem;
   border: 1px solid #e1e1e6;
   border-radius: var(--radius-control);
   background: var(--color-surface);
@@ -125,8 +125,9 @@
   cursor: text;
 }
 .app-login-field input {
+  display: block;
   width: 100%;
-  height: 100%;
+  height: calc(3.5rem - 2px);
   min-width: 0;
   border: 0;
   border-radius: inherit;
@@ -137,6 +138,10 @@
   font-size: 1rem;
   line-height: 1.5rem;
   outline: none;
+}
+.app-login-field .field-error {
+  display: block;
+  padding: 0 0.875rem 0.5rem;
 }
 .app-login-field input::placeholder {
   color: #96969e;
@@ -356,6 +361,32 @@
   }
   .app-login-heading h1 {
     font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 47.99rem) and (max-height: 30rem) {
+  .app-login-story {
+    min-height: 0;
+    padding: 0.75rem 1.5rem;
+  }
+  .app-login-logo {
+    height: 2rem;
+  }
+  .app-login-form {
+    padding-block: 1.25rem;
+  }
+}
+
+@media (max-width: 56rem), (pointer: coarse) and (max-height: 30rem) {
+  :host,
+  .app-login {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .app-login-form {
+    height: auto;
+    overflow: visible;
   }
 }
 

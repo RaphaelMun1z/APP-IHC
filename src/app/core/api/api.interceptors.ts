@@ -100,13 +100,7 @@ export const mockInterceptor: HttpInterceptorFn = (request, next) => {
           url: request.urlWithParams,
           error: { code: 'MOCK_FAILURE', message: 'Falha simulada na API.' },
         });
-      const handle = () =>
-        runInInjectionContext(injector, () => inject(MockApi).handle(request, path));
-      // Tabs share the mock collection, so serialize its read/check/append operation.
-      if (path === '/pontos-mensais' && request.method === 'POST' && navigator.locks) {
-        return navigator.locks.request('ipb:monthly-time:create', handle);
-      }
-      return of(handle());
+      return of(runInInjectionContext(injector, () => inject(MockApi).handle(request, path)));
     }),
   );
 };

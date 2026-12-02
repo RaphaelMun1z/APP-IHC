@@ -14,7 +14,8 @@ router-outlet {
   display: none;
 }
 .page-view > router-outlet + *,
-.class-workspace > router-outlet + * {
+.class-workspace > router-outlet + *,
+.lesson-workspace > router-outlet + * {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -131,14 +132,14 @@ app-page-header {
   flex: 1;
   gap: var(--space-3);
   padding: 1rem;
-  overflow: hidden;
+  overflow: auto;
 }
 .table-scroll {
   flex: 1;
   min-height: 0;
   min-width: 0;
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: contain;
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-button);
 }
@@ -287,17 +288,6 @@ app-filter-panel {
 .table-scroll table tr:last-child > * {
   border-bottom: 0;
 }
-.presencas-footer,
-.avaliacao-footer {
-  display: flex;
-  flex: none;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  font-size: 0.75rem;
-  color: var(--color-muted);
-}
 .app-page :where(button:not(.icon-button):not(.attendance-mark):not(.eval-mark)) {
   min-height: var(--control-height);
   padding: 0.5rem 0.875rem;
@@ -311,9 +301,7 @@ app-filter-panel {
 .app-page button.primary,
 .app-page button[type='submit'],
 .app-page [data-step-next],
-.app-page [data-step-save],
-.presencas-footer button,
-.avaliacao-footer button {
+.app-page [data-step-save] {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-surface);
@@ -379,7 +367,7 @@ app-filter-panel {
 .overview-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 12.5rem;
+  grid-auto-rows: minmax(12.5rem, auto);
   align-items: stretch;
   gap: var(--space-3);
   margin: 0;
@@ -391,7 +379,6 @@ app-filter-panel {
   gap: 0.625rem;
   min-width: 0;
   width: 100%;
-  height: 100%;
   padding: 1rem;
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-control);
@@ -507,15 +494,12 @@ app-filter-panel {
 @media (max-width: 64rem) {
   .overview-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 12.5rem;
   }
 }
 @media (max-width: 36rem) {
   .overview-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .overview-card {
-    height: 12.5rem;
+    grid-auto-rows: auto;
   }
 }
 .person-name {
@@ -565,9 +549,6 @@ app-filter-panel {
   }
 }
 @media (max-width: 48rem) {
-  :root {
-    --sidebar-width: 4rem;
-  }
   .page-title-row h1 {
     font-size: 1.25rem;
   }
@@ -599,35 +580,98 @@ app-filter-panel {
     gap: 0.25rem;
   }
 }
-// On short screens, the surface is the single scroll region for the whole table.
-// This keeps every row and the save action reachable without shrinking the table to zero.
+
+@media (max-width: 64rem) {
+  .context-tabs-scroll {
+    width: 100%;
+  }
+  .context-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .context-tabs a {
+    min-height: var(--control-height);
+    padding-inline: 0.25rem;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 36rem) {
+  .context-tabs a {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .page-title-row:has(.new-class-action) {
+    flex-wrap: wrap;
+    padding-inline-end: 0.75rem;
+  }
+  .page-title-row .new-class-action {
+    flex: 1 0 100%;
+    min-height: var(--control-height);
+    margin: var(--space-1) 0 0;
+  }
+}
+
+// Expand the route and its panels so only the page scrolls vertically.
+@mixin flowing-page-content {
+  .page-view,
+  :is(router-outlet + *, .class-workspace, .lesson-workspace, main.app-page),
+  :is(.data-panel, .content-scroll, .profile-card, .legacy-assessments, .form-wizard),
+  app-record-details.tabular {
+    flex: 1 0 auto;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  :is(app-filter-panel, .filter-content, .legacy-assessments) {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .table-scroll {
+    flex: none;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .table-scroll table thead th {
+    top: auto;
+  }
+}
+
 @media (max-height: 40rem) {
-  .data-panel {
-    display: block;
-    overflow: auto;
-    overscroll-behavior: contain;
+  #page-content:has(:is(.data-panel, .record-page, .monthly-workspace, .academic-content)) {
+    @include flowing-page-content;
   }
-  .context-panel {
-    display: block;
-    overflow: auto;
-  }
-  .data-panel .table-scroll {
+}
+
+@media (max-width: 56rem), (pointer: coarse) and (max-height: 30rem) {
+  html,
+  body,
+  app-root {
+    height: auto;
+    min-height: 100dvh;
     overflow: visible;
-    border: 0;
+    overscroll-behavior: auto;
   }
-  .context-panel > .table-scroll {
-    overflow: visible;
-    border: 0;
+  html {
+    --mobile-header-height: 3.5rem;
+    overflow-x: clip;
   }
-  .data-panel > :not(app-feedback) {
-    margin-bottom: 0.75rem;
+  html:has(app-layout) {
+    scroll-padding-top: var(--mobile-header-height);
   }
-  .context-panel > :not(.table-scroll) {
-    margin-bottom: 0.75rem;
+  html:has(.navigation-panel.is-open) {
+    overflow: hidden;
   }
-  .data-panel > :not(.table-scroll) {
-    position: sticky;
-    left: 0;
+  #page-content {
+    @include flowing-page-content;
+  }
+  #page-content .data-panel > .record-save-bar {
+    top: var(--mobile-header-height);
   }
 }
 .form-wizard {
@@ -878,20 +922,17 @@ app-filter-panel {
     grid-template-columns: minmax(0, 1fr);
   }
   .form-wizard-sidebar {
-    overflow-x: auto;
     padding: 0.75rem;
     border-right: 0;
     border-bottom: 1px solid var(--color-divider);
   }
   .form-wizard-sidebar ol {
     display: flex;
-    width: max-content;
-    min-width: 100%;
-    justify-content: space-between;
+    flex-wrap: wrap;
   }
   .form-wizard-sidebar li {
-    flex: none;
-    max-width: 33%;
+    flex: 1 1 5rem;
+    min-width: 0;
   }
   .form-wizard-sidebar li:not(:last-child)::after {
     display: none;
@@ -901,27 +942,12 @@ app-filter-panel {
     gap: var(--space-2);
     min-height: var(--control-height);
     padding: 0.375rem;
+    flex-wrap: wrap;
+    justify-content: center;
   }
   .form-wizard-content {
     justify-content: flex-start;
     padding: 1.25rem 0.875rem;
-  }
-}
-
-@media (max-width: 48rem) {
-  .form-wizard-sidebar ol {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-  .form-wizard-sidebar li {
-    flex: 1 1 5rem;
-    max-width: none;
-    min-width: 0;
-  }
-  .form-wizard-sidebar button {
-    flex-wrap: wrap;
-    justify-content: center;
-    width: 100%;
   }
   .form-wizard-option,
   .form-wizard-actions {
@@ -930,6 +956,18 @@ app-filter-panel {
   }
   .form-wizard-actions {
     flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 36rem) {
+  .form-wizard-sidebar button {
+    flex-direction: column;
+    padding-inline: 0.125rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .form-wizard-step-copy strong {
+    font-size: 0.75rem;
   }
 }
 

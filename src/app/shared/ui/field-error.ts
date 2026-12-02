@@ -14,7 +14,6 @@ export class FieldError implements PipeTransform {
     if (errors['integer']) return 'Informe um número inteiro.';
     if (errors['precision']) return 'Informe até duas casas decimais.';
     if (errors['birthDate']) return 'Informe uma data válida até hoje.';
-    if (errors['lessonDate']) return 'Informe uma data válida até hoje.';
     return 'Confira o valor informado.';
   }
 }

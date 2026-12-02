@@ -1,5 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import type { ElementRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  NavigationEnd,
+  NavigationSkipped,
+  NavigationStart,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { StorageService } from '../core/data/storage.service';
 import { PageHeader } from '../shared/ui/page-header';
@@ -16,7 +36,17 @@ import { animateRouteView } from '../core/navigation/page-transition';
 
 @Component({
   selector: 'app-layout',
-  imports: [LoadingSkeleton, RouterLink, RouterLinkActive, RouterOutlet, Feedback, PageHeader, ConfirmDialog, Tooltip],
+  imports: [
+    LoadingSkeleton,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    Feedback,
+    PageHeader,
+    ConfirmDialog,
+    Tooltip,
+  ],
+  host: { '(document:keydown.escape)': 'closeMenu()' },
   templateUrl: './app-layout.html',
   styleUrl: './app-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +55,11 @@ export class AppLayout {
   readonly classes = inject(ClassesStore);
   readonly pinnedClasses = this.classes.pinned;
   readonly unpinning = signal<ReadonlySet<string>>(new Set());
+  readonly menuOpen = signal(false);
+  private readonly injector = inject(Injector);
+  private readonly menuToggle = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
+  private readonly navigationPanel = viewChild<ElementRef<HTMLElement>>('navigationPanel');
+  private readonly pageContent = viewChild<ElementRef<HTMLElement>>('pageContent');
   readonly data = inject(DataState);
   readonly bootstrap = inject(BootstrapService);
   readonly requests = inject(RequestState);
@@ -45,9 +80,58 @@ export class AppLayout {
   readonly navigation = computed(() => [
     { path: '/turmas', icon: 'groups', title: 'Turmas' },
     { path: '/pontos-mensais', icon: 'schedule', title: 'Lançamento de horas-aula' },
-    ...(this.isCoordinator() ? [{ path: '/coordenacao', icon: 'school', title: 'Coordenação' }] : []),
+    ...(this.isCoordinator()
+      ? [{ path: '/coordenacao', icon: 'school', title: 'Coordenação' }]
+      : []),
   ]);
   readonly storageMessages = computed(() => Object.values(this.storage.errors()));
+
+  constructor() {
+    const mobileLayout = window.matchMedia(
+      '(max-width: 56rem), (pointer: coarse) and (max-height: 30rem)',
+    );
+    const closeOnResize = (event: MediaQueryListEvent) => {
+      if (!event.matches) this.menuOpen.set(false);
+    };
+    mobileLayout.addEventListener('change', closeOnResize);
+    inject(DestroyRef).onDestroy(() => mobileLayout.removeEventListener('change', closeOnResize));
+    let currentPath = this.router.url.split(/[?#]/, 1)[0];
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationStart || event instanceof NavigationSkipped) this.closeMenu();
+      if (event instanceof NavigationEnd) {
+        const nextPath = event.urlAfterRedirects.split(/[?#]/, 1)[0];
+        if (nextPath !== currentPath) {
+          currentPath = nextPath;
+          if (mobileLayout.matches) window.scrollTo(0, 0);
+          else this.pageContent()?.nativeElement.scrollTo(0, 0);
+        }
+      }
+    });
+  }
+
+  toggleMenu(): void {
+    if (this.menuOpen()) {
+      this.closeMenu();
+      return;
+    }
+    this.menuOpen.set(true);
+    afterNextRender(
+      () => {
+        const panel = this.navigationPanel()?.nativeElement;
+        if (!this.menuOpen() || !panel) return;
+        panel.scrollTop = 0;
+        panel.querySelector<HTMLAnchorElement>('nav a')?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  closeMenu(): void {
+    if (!this.menuOpen()) return;
+    this.menuOpen.set(false);
+    this.menuToggle()?.nativeElement.focus({ preventScroll: true });
+  }
+
   async unpinClass(id: string): Promise<void> {
     if (this.unpinning().has(id)) return;
     this.unpinning.update((ids) => new Set(ids).add(id));
@@ -64,12 +148,6 @@ export class AppLayout {
       });
     }
   }
-  openPinnedClass(select: HTMLSelectElement): void {
-    const id = select.value;
-    select.selectedIndex = 0;
-    if (id) void this.router.navigate(['/turmas', id]).catch((error: unknown) => this.report(error));
-  }
-
   animatePage(): void {
     animateRouteView('.page-view > router-outlet + *');
     animateRouteView('.page-header');

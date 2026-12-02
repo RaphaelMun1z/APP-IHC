@@ -13,9 +13,9 @@
         <a [routerLink]="backLink">Voltar à turma</a>
       </p>
     } @else {
-      <form class="registro-form form-wizard" [formGroup]="form" (ngSubmit)="save()">
+      <form class="registro-form form-wizard" [formGroup]="form" (ngSubmit)="saveChanges(true)">
         <div class="form-wizard-layout single-step">
-          <div class="form-wizard-content">
+          <div class="form-wizard-content" [attr.inert]="requests.saving() ? '' : null">
             <section class="form-wizard-panel">
               <h2>{{ studentId ? 'Editar dados do aluno' : 'Cadastrar aluno' }}</h2>
               @if (!studentId) {

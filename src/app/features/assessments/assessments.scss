@@ -1,6 +1,3 @@
-.avaliacao-footer {
-  justify-content: flex-end;
-}
 .avaliacao-lessons-table {
   min-width: 40rem;
 }
@@ -84,6 +81,12 @@
 }
 .evaluation-dot.no {
   color: #991b1b;
+}
+@media (max-height: 40rem) {
+  .legacy-assessments {
+    max-height: none;
+    overflow: visible;
+  }
 }
 @media (max-width: 48rem) {
   .avaliacao-table .student-cell {

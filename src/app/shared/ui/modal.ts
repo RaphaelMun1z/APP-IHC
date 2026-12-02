@@ -22,12 +22,17 @@ export class Modal {
   readonly open = input(false);
   readonly confirmation = input(false);
   readonly compact = input(false);
-  readonly closed = output<void>();
+  readonly showCloseButton = input(true);
+  readonly descriptionId = input<string>();
+  readonly closed = output<string>();
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   constructor() {
     effect(() => {
       const dialog = this.dialog().nativeElement;
-      if (this.open() && !dialog.open) dialog.showModal();
+      if (this.open() && !dialog.open) {
+        dialog.returnValue = '';
+        dialog.showModal();
+      }
       else if (!this.open() && dialog.open) dialog.close();
     });
   }

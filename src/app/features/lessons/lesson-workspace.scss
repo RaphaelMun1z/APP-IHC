@@ -31,17 +31,24 @@
   font-size: var(--font-size-help);
   font-weight: 500;
 }
-.lesson-workspace > router-outlet + * {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
+@media (max-width: 64rem) {
+  .lesson-navigation {
+    flex-wrap: wrap;
+    padding-right: 0.875rem;
+  }
+  .lesson-navigation app-lesson-tabs {
+    flex-basis: 100%;
+  }
 }
 
-@media (max-width: 48rem) {
-  .lesson-navigation {
-    padding-right: 0.875rem;
+@media (max-width: 64rem), (pointer: coarse) {
+  .lesson-edit-button {
+    min-height: var(--control-height);
+  }
+}
+
+@media (max-width: 36rem) {
+  .lesson-edit-button {
+    width: 100%;
   }
 }

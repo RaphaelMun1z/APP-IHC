@@ -118,6 +118,22 @@
     }
   } @else if (selectedLesson(); as lesson) {
     <section class="surface data-panel avaliacao-panel" aria-label="Avaliação da aula">
+      @if (canEdit()) {
+        <div class="record-save-bar">
+          <button
+            class="app-button primary"
+            appAction="save"
+            type="button"
+            [disabled]="!dirty() || requests.saving()"
+            (click)="saveChanges()"
+          >
+            {{ requests.saving() ? 'Salvando…' : 'Salvar avaliação' }}
+          </button>
+        </div>
+      }
+      @if (lessonIsFuture()) {
+        <p>A avaliação desta aula será liberada em {{ formatDate(lesson.data) }}.</p>
+      }
       <app-feedback [message]="store.migrationMessage()" [error]="true" />
       <app-feedback [message]="message()" [error]="isError()" />
       <div class="avaliacao-legend">
@@ -159,7 +175,7 @@
                       [class.ok]="student.avaliacoes[criterion.id] === 'ok'"
                       [class.no]="student.avaliacoes[criterion.id] === 'nao-ok'"
                       [class.pending]="!student.avaliacoes[criterion.id]"
-                      [disabled]="!canEdit()"
+                      [disabled]="!canEdit() || requests.saving()"
                       [attr.aria-label]="
                         student.nome +
                         ', ' +
@@ -195,11 +211,6 @@
         (pageChange)="paging.page.set($event)"
         (sizeChange)="paging.resize($event)"
       />
-      @if (canEdit() && dirty()) {
-        <footer class="avaliacao-footer">
-          <button class="app-button form-action primary" appAction="save" type="button" (click)="save()">Salvar alterações</button>
-        </footer>
-      }
     </section>
   } @else {
     <p class="app-empty" role="status">

@@ -1,39 +1,50 @@
-import { ChangeDetectionStrategy, Component, Injectable, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injectable, computed, inject, signal } from '@angular/core';
 
 import { Modal } from './modal';
+
+type ConfirmChoice = 'cancel' | 'confirm' | 'save';
+
+interface ConfirmOptions {
+  title?: string;
+  cancelLabel?: string;
+  confirmLabel?: string;
+  confirmIcon?: string;
+  saveLabel?: string;
+  items?: readonly string[];
+  itemNoun?: string;
+}
 
 interface ConfirmRequest {
   title: string;
   message: string;
+  cancelLabel: string;
   confirmLabel: string;
   confirmIcon: string;
+  saveLabel?: string;
   items: readonly string[];
   moreCount: number;
   itemNoun: string;
-  resolve: (confirmed: boolean) => void;
+  resolve: (choice: ConfirmChoice) => void;
 }
 
 @Injectable({ providedIn: 'root' })
 export class ConfirmDialogService {
   readonly request = signal<ConfirmRequest | null>(null);
 
-  confirm(
-    message: string,
-    options: {
-      title?: string;
-      confirmLabel?: string;
-      confirmIcon?: string;
-      items?: readonly string[];
-      itemNoun?: string;
-    } = {},
-  ): Promise<boolean> {
-    this.answer(false);
+  async confirm(message: string, options: ConfirmOptions = {}): Promise<boolean> {
+    return (await this.choose(message, options)) === 'confirm';
+  }
+
+  choose(message: string, options: ConfirmOptions): Promise<ConfirmChoice> {
+    this.answer('cancel');
     return new Promise((resolve) => {
       this.request.set({
         title: options.title ?? 'Confirmar ação',
         message,
+        cancelLabel: options.cancelLabel ?? 'Cancelar',
         confirmLabel: options.confirmLabel ?? 'Confirmar',
         confirmIcon: options.confirmIcon ?? 'check',
+        saveLabel: options.saveLabel,
         items: (options.items ?? []).slice(0, 10),
         moreCount: Math.max(0, (options.items?.length ?? 0) - 10),
         itemNoun: options.itemNoun ?? 'itens',
@@ -42,10 +53,10 @@ export class ConfirmDialogService {
     });
   }
 
-  answer(confirmed: boolean): void {
+  answer(choice: ConfirmChoice): void {
     const request = this.request();
     this.request.set(null);
-    request?.resolve(confirmed);
+    request?.resolve(choice);
   }
 }
 
@@ -53,15 +64,19 @@ export class ConfirmDialogService {
   selector: 'app-confirm-dialog',
   imports: [Modal],
   template: `
-    @if (confirm.request(); as request) {
+    @for (request of requests(); track request) {
       <app-modal
         [open]="true"
         [confirmation]="true"
         [compact]="true"
         [title]="request.title"
-        (closed)="confirm.answer(false)"
+        [showCloseButton]="!request.saveLabel"
+        [descriptionId]="request.message ? 'confirm-dialog-message' : undefined"
+        (closed)="answer($event)"
       >
-        <p class="confirm-copy" id="confirm-dialog-message">{{ request.message }}</p>
+        @if (request.message) {
+          <p class="confirm-copy" id="confirm-dialog-message">{{ request.message }}</p>
+        }
         @if (request.items.length) {
           <ul class="confirm-items" aria-label="Registros que serão excluídos">
             @for (item of request.items; track item) {
@@ -72,17 +87,22 @@ export class ConfirmDialogService {
             <p class="confirm-more">E mais {{ request.moreCount }} {{ request.itemNoun }}.</p>
           }
         }
-        <div class="confirm-actions">
-          <button class="app-button form-action" type="button" (click)="confirm.answer(false)">
-            <span class="material-symbols-outlined" aria-hidden="true">close</span>Cancelar
+        <form class="confirm-actions" [class.with-save]="request.saveLabel" method="dialog">
+          <button class="app-button form-action" type="submit" value="cancel">
+            {{ request.cancelLabel }}
           </button>
-          <button class="app-button form-action danger" type="button" (click)="confirm.answer(true)">
-            <span class="material-symbols-outlined" aria-hidden="true">{{
-              request.confirmIcon
-            }}</span>
+          @if (request.saveLabel; as saveLabel) {
+            <button class="app-button form-action primary" type="submit" value="save">
+              {{ saveLabel }}
+            </button>
+          }
+          <button class="app-button form-action danger" type="submit" value="confirm">
+            @if (!request.saveLabel) {
+              <span class="material-symbols-outlined" aria-hidden="true">{{ request.confirmIcon }}</span>
+            }
             {{ request.confirmLabel }}
           </button>
-        </div>
+        </form>
       </app-modal>
     }
   `,
@@ -119,6 +139,12 @@ export class ConfirmDialogService {
       gap: var(--space-2);
       margin-top: var(--space-6);
     }
+    .confirm-actions.with-save {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .confirm-actions:first-child {
+      margin-top: 0;
+    }
     .confirm-actions button {
       min-width: 0;
       padding-inline: var(--space-2);
@@ -132,5 +158,13 @@ export class ConfirmDialogService {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfirmDialog {
-  readonly confirm = inject(ConfirmDialogService);
+  private readonly confirm = inject(ConfirmDialogService);
+  readonly requests = computed(() => {
+    const request = this.confirm.request();
+    return request ? [request] : [];
+  });
+
+  answer(choice: string): void {
+    this.confirm.answer(choice === 'confirm' || choice === 'save' ? choice : 'cancel');
+  }
 }

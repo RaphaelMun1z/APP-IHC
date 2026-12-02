@@ -7,6 +7,7 @@ dialog {
   border-radius: var(--radius-button);
   background: white;
   color: var(--color-text);
+  overflow-wrap: anywhere;
 }
 dialog.compact {
   width: min(25rem, calc(100vw - 3rem));
@@ -29,6 +30,7 @@ h2 {
 header button {
   display: grid;
   place-items: center;
+  flex: none;
   width: 2.75rem;
   height: 2.75rem;
   border: 0;

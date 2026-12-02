@@ -16,7 +16,7 @@
   margin-left: auto;
 }
 
-@media (max-width: 48rem) {
+@media (max-width: 64rem) {
   .class-tabs-toolbar {
     flex-wrap: wrap;
     padding-right: 0.875rem;
@@ -24,5 +24,17 @@
 
   .class-tabs-toolbar .context-tabs-scroll {
     flex-basis: 100%;
+  }
+}
+
+@media (max-width: 64rem), (pointer: coarse) {
+  .class-tabs-toolbar .class-toolbar-action {
+    min-height: var(--control-height);
+  }
+}
+
+@media (max-width: 36rem) {
+  .class-toolbar-action {
+    width: 100%;
   }
 }

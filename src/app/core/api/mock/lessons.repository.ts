@@ -5,9 +5,8 @@ import { isLessons } from '../../data/validators';
 import { MockSession } from './mock-session';
 import type { Lesson, LessonInput } from '../../models/domain';
 import { lessonTypes } from '../../models/domain';
-import { requirePastDate } from '../../../shared/utils/dates';
 import { MockClassesRepository } from './classes.repository';
-import { teaches } from '../../data/academic-records';
+import { lessonDateIssue, lessonDurationMinutes, teaches } from '../../data/academic-records';
 import { ApiFailure } from '../contracts';
 
 @Injectable({ providedIn: 'root' })
@@ -32,12 +31,13 @@ export class MockLessonsRepository {
       input.licoes.some((lesson) => !module.licoes.includes(lesson))
     )
       throw new Error('Selecione o módulo e pelo menos uma lição.');
-    requirePastDate(input.data);
     if (!Object.hasOwn(lessonTypes, input.tipo)) throw new Error('Selecione o tipo de aula.');
     if (input.notas.length > 600) throw new Error('As observações devem ter até 600 caracteres.');
     const previous = input.id ? this.all().find((lesson) => lesson.id === input.id) : undefined;
     if (input.id && !previous) throw new Error('Registro não encontrado.');
     if (previous) this.classes.require(previous.turmaId, true);
+    const dateIssue = lessonDateIssue(group, input.data, previous);
+    if (dateIssue) throw new Error(dateIssue);
     if (
       this.all().some(
         (lesson) =>
@@ -53,8 +53,14 @@ export class MockLessonsRepository {
         code: 'FORBIDDEN',
         message: 'Somente professores vinculados à turma podem registrar aulas.',
       });
+    const savedDuration =
+      previous?.turmaId === input.turmaId && previous.data === input.data
+        ? previous.duracaoMinutos
+        : undefined;
+    const duration = savedDuration ?? lessonDurationMinutes(group, input.data);
     const saved: Lesson = {
       ...input,
+      duracaoMinutos: duration ?? undefined,
       licaoIds: [...new Set(input.licoes)].flatMap(
         (title) =>
           module.curriculo?.filter(({ titulo }) => titulo === title).map(({ id }) => id) ?? [],

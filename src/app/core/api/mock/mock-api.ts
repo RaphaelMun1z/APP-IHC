@@ -7,7 +7,6 @@ import { MockLessonsRepository } from './lessons.repository';
 import { MockAttendanceRepository } from './attendance.repository';
 import { MockAssessmentsRepository } from './assessments.repository';
 import { MockCatalogRepository } from './catalog.repository';
-import { MockMonthlyTimeRepository } from './monthly-time.repository';
 import { initializeDemoData } from '../../data/demo-data';
 import { StorageService } from '../../data/storage.service';
 import { isAssessments, isAttendance, isClass, isLessons, isMeetingList } from '../../data/validators';
@@ -165,11 +164,6 @@ export class MockApi {
       if (method === 'GET') return reply(catalog.snapshot());
       if (method === 'POST')
         return reply(catalog.register(object(body) ? body : badRequest()), 201);
-    }
-    if (path === '/pontos-mensais') {
-      const points = inject(MockMonthlyTimeRepository);
-      if (method === 'GET') return reply(list(points.list()));
-      if (method === 'POST') return reply(points.create(object(body) ? body : badRequest()), 201);
     }
     if (path === '/alunos' && method === 'GET') return reply(list(classes.students));
     if (path === '/turmas/fixadas' && method === 'GET')

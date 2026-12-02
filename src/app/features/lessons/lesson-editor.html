@@ -12,8 +12,8 @@
         Nenhuma turma ativa disponível. Cadastre ou reative uma turma na página Turmas.
       </p>
     } @else {
-      <form class="registro-form form-wizard" [formGroup]="form" (ngSubmit)="save()">
-        <div class="form-wizard-layout">
+      <form class="registro-form form-wizard" [formGroup]="form" (ngSubmit)="saveChanges(true)">
+        <div class="form-wizard-layout" [attr.inert]="requests.saving() ? '' : null">
           <nav class="form-wizard-sidebar" aria-label="Etapas do formulário">
             <ol>
               @for (item of steps; track item.title) {
@@ -55,11 +55,16 @@
                 }
                 <label class="registro-field">
                   <span>Data da aula <span class="required-mark" aria-hidden="true">*</span></span>
-                  <input type="date" formControlName="data" [max]="today" required
-                    [attr.aria-invalid]="form.controls.data.touched && form.controls.data.invalid"
-                    aria-describedby="lesson-date-error" />
-                  @if (form.controls.data.touched && form.controls.data.invalid) {
-                    <small id="lesson-date-error" class="field-error">{{ form.controls.data.errors | fieldError }}</small>
+                  <input type="date" formControlName="data" required
+                    [attr.aria-invalid]="form.controls.data.touched && (form.controls.data.invalid || !!dateError())"
+                    aria-describedby="lesson-date-days lesson-date-error" />
+                  @if (meetingDays(); as days) {
+                    <small id="lesson-date-days">{{ days }}</small>
+                  }
+                  @if (form.controls.data.touched && (form.controls.data.invalid || dateError())) {
+                    <small id="lesson-date-error" class="field-error">
+                      {{ dateError() ?? (form.controls.data.errors | fieldError) }}
+                    </small>
                   }
                 </label>
                 @if (!implicitClass) {
@@ -163,7 +168,7 @@
                   >
                 </button>
               } @else {
-                <button appAction="save" class="app-button form-action primary" type="submit" data-step-save>
+                <button appAction="save" class="app-button form-action primary" type="submit" data-step-save [disabled]="requests.saving()">
                   {{ recordId() ? 'Salvar alterações' : 'Salvar registro' }}
                 </button>
               }
@@ -173,11 +178,7 @@
               <div class="app-actions">
                 <a
                   class="app-button form-action primary"
-                  routerLink="/presencas"
-                  [queryParams]="{
-                    turma: form.controls.turmaId.value,
-                    data: form.controls.data.value,
-                  }"
+                  [routerLink]="['/turmas', form.controls.turmaId.value, 'registros', recordId(), 'frequencia']"
                   >Registrar frequência</a
                 ><a class="app-button form-action" routerLink="/turmas">Consultar turmas</a>
               </div>

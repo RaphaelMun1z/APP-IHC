@@ -22,9 +22,10 @@ import { LessonsStore } from '../lessons/lessons.store';
 import type { UnsavedChanges } from '../../core/navigation/unsaved-changes';
 import { Feedback } from '../../shared/ui/feedback';
 import { errorMessage } from '../../shared/utils/errors';
-import { formatDate } from '../../shared/utils/dates';
+import { formatDate, localDate } from '../../shared/utils/dates';
 import { Tooltip } from '../../shared/ui/tooltip';
 import { restoreOnReload } from '../../core/navigation/form-draft';
+import { RequestState } from '../../core/api/request-state';
 
 @Component({
   selector: 'app-assessments',
@@ -46,6 +47,7 @@ export class Assessments implements UnsavedChanges {
   private readonly navigationState = inject(ClassNavigationState);
   readonly classes = inject(ClassesStore);
   readonly store = inject(AssessmentsStore);
+  readonly requests = inject(RequestState);
   readonly lessons = inject(LessonsStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -90,9 +92,10 @@ export class Assessments implements UnsavedChanges {
   readonly group = computed(() =>
     this.classes.get(this.selectedLesson()?.turmaId ?? this.contextClass ?? ''),
   );
+  readonly lessonIsFuture = computed(() => (this.selectedLesson()?.data ?? '') > localDate());
   readonly canEdit = computed(() => {
     const group = this.group();
-    return !!group?.ativa && this.classes.canTeach(group.id);
+    return !!group?.ativa && this.classes.canTeach(group.id) && !this.lessonIsFuture();
   });
   readonly listLessons = computed(() =>
     this.lessons
@@ -102,7 +105,13 @@ export class Assessments implements UnsavedChanges {
   );
   readonly rows = signal<readonly StudentAssessment[]>([]);
   readonly formatDate = formatDate;
-  readonly dirty = signal(false);
+  readonly dirty = computed(() => {
+    const previous = this.store.records()[this.selectedLessonId()]?.alunos ?? [];
+    return this.rows().some(({ id, avaliacoes }) => {
+      const saved = previous.find((student) => student.id === id)?.avaliacoes;
+      return Object.entries(avaliacoes).some(([criterion, mark]) => mark !== (saved?.[criterion] ?? null));
+    });
+  });
   readonly message = signal('');
   readonly isError = signal(false);
   constructor() {
@@ -119,7 +128,6 @@ export class Assessments implements UnsavedChanges {
       this.rows.set(restored && draft ? draft.rows : lesson ? this.store.roster(lesson.id) : []);
       if (restored) draft = null;
       this.paging.page.set(1);
-      this.dirty.set(restored);
       this.message.set('');
       this.rememberDate();
     });
@@ -133,7 +141,7 @@ export class Assessments implements UnsavedChanges {
     return this.dirty();
   }
   cycle(studentId: string, criterionId: string): void {
-    if (!this.selectedLesson() || !this.canEdit()) return;
+    if (!this.selectedLesson() || !this.canEdit() || this.requests.saving()) return;
     this.rows.update((rows) =>
       rows.map((student) =>
         student.id === studentId
@@ -147,7 +155,6 @@ export class Assessments implements UnsavedChanges {
           : student,
       ),
     );
-    this.dirty.set(true);
     this.message.set('');
   }
   label(mark: AssessmentMark | undefined): string {
@@ -157,22 +164,24 @@ export class Assessments implements UnsavedChanges {
         ? 'Precisa desenvolver'
         : 'Sem avaliação';
   }
-  async save(): Promise<void> {
+  async saveChanges(): Promise<boolean> {
     const lesson = this.selectedLesson();
     if (!lesson) {
       this.isError.set(true);
       this.message.set('Selecione uma aula para salvar a avaliação.');
-      return;
+      return false;
     }
-    if (!this.canEdit()) return;
+    if (!this.canEdit() || !this.dirty() || this.requests.saving()) return false;
     try {
       await this.store.save(lesson.id, this.rows());
-      this.dirty.set(false);
+      this.rows.set(this.store.roster(lesson.id));
       this.isError.set(false);
       this.message.set('Avaliação salva e vinculada à aula.');
+      return true;
     } catch (error: unknown) {
       this.isError.set(true);
       this.message.set(errorMessage(error));
+      return false;
     }
   }
   readonly backLink = this.router.parseUrl(this.back);

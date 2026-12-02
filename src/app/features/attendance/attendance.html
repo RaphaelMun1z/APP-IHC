@@ -1,6 +1,7 @@
 <main class="app-page presencas-page">
   @if (!lessonContext) {
     <app-filter-panel
+      [attr.inert]="requests.saving() ? '' : null"
       (applyFilters)="search()"
       [chips]="chips()"
       [activeCount]="chips().length"
@@ -37,7 +38,25 @@
     </app-filter-panel>
   }
   <section class="surface data-panel presencas-panel" aria-label="Frequência dos alunos">
-    <p class="attendance-period">{{ monthLabel() }}</p>
+    <div class="record-save-bar">
+      <p class="attendance-period">
+        {{ selectedLessonDate() ? formatDate(selectedLessonDate()) : monthLabel() }}
+      </p>
+      @if (group()?.ativa) {
+        <button
+          class="app-button primary"
+          appAction="save"
+          type="button"
+          [disabled]="!dirty() || requests.saving()"
+          (click)="saveChanges()"
+        >
+          {{ requests.saving() ? 'Salvando…' : 'Salvar chamada' }}
+        </button>
+      }
+    </div>
+    @if (!lessonContext && group()?.ativa && todayWithoutLesson()) {
+      <p>Nenhuma aula cadastrada para esta turma hoje.</p>
+    }
     <app-feedback [message]="message()" [error]="isError()" />
     <div class="presencas-legend" aria-label="Legenda">
       <span><i class="status-dot is-present"></i>Presente</span
@@ -61,39 +80,43 @@
             <tr>
               <th scope="col" class="student-column">Aluno</th>
               @for (column of columns(); track column.date) {
-                <th scope="col" [class.today-column]="column.editable" [attr.aria-current]="column.editable ? 'date' : null">
+                <th
+                  scope="col"
+                  [class.today-column]="column.isToday"
+                  [class.selected-lesson-column]="column.date === selectedLessonDate()"
+                  [attr.aria-current]="column.isToday ? 'date' : null"
+                  [attr.title]="hasLesson(column.date) ? null : 'Aula pendente de cadastro'"
+                >
                   <div class="attendance-date-header">
                     <div class="attendance-date-edit-slot">
-                      @if (!column.editable && hasRecordedCall(column.date) && group()?.ativa) {
+                      @if (canUnlock(column.date) && group()?.ativa) {
                         <button
-                          appAction="edit"
+                          [appAction]="unlockedDates().has(column.date) ? 'lock_open' : 'lock'"
                           type="button"
                           class="icon-button attendance-edit-toggle"
-                          [class.active]="editingPastDates().has(column.date)"
-                          [attr.aria-pressed]="editingPastDates().has(column.date)"
+                          [class.active]="unlockedDates().has(column.date)"
+                          [attr.aria-pressed]="unlockedDates().has(column.date)"
+                          [disabled]="requests.saving()"
                           [attr.aria-label]="
-                            (editingPastDates().has(column.date)
-                              ? 'Bloquear edição da chamada de '
-                              : 'Editar chamada de ') + column.date
+                            (unlockedDates().has(column.date) ? 'Bloquear chamada de ' : 'Desbloquear chamada de ') +
+                            formatDate(column.date)
                           "
                           [title]="
-                            editingPastDates().has(column.date)
-                              ? 'Bloquear edição'
-                              : 'Editar chamada passada'
+                            unlockedDates().has(column.date) ? 'Bloquear chamada' : 'Desbloquear chamada'
                           "
-                          (click)="togglePastEdit(column.date)"
+                          (click)="toggleDateEdit(column.date)"
                         ></button>
                       }
                     </div>
                     <span>{{ column.day }}</span>
                     <span>{{ column.number }}</span>
-                    @if (column.editable) {
+                    @if (column.isToday) {
                       <span class="attendance-today-label">Hoje</span>
                     }
                   </div>
                 </th>
               }
-              <th scope="col" class="summary-column">Faltas</th>
+              <th scope="col" class="summary-column">Faltas no mês</th>
             </tr>
           </thead>
           <tbody>
@@ -105,13 +128,13 @@
                   >
                 </th>
                 @for (column of columns(); track column.date) {
-                  <td [class.today-column]="column.editable">
+                  <td [class.today-column]="column.isToday">
                     <button
                       type="button"
                       class="attendance-mark"
                       [class.present]="mark(student.id, column.date) === 'presente'"
                       [class.absent]="mark(student.id, column.date) === 'falta'"
-                      [disabled]="!canEdit(column.date) || !group()?.ativa"
+                      [disabled]="!canEdit(column.date) || !group()?.ativa || requests.saving()"
                       [attr.aria-label]="
                         student.nome +
                         ', ' +
@@ -148,11 +171,6 @@
         (pageChange)="paging.page.set($event)"
         (sizeChange)="paging.resize($event)"
       />
-      @if (group()?.ativa && dirty()) {
-        <footer class="presencas-footer">
-          <button class="app-button form-action primary" appAction="save" type="button" (click)="save()">Salvar alterações</button>
-        </footer>
-      }
     } @else {
       <p class="app-empty">Nenhuma turma ativa disponível.</p>
     }

@@ -106,6 +106,11 @@ export function isLessons(value: unknown): value is Lesson[] {
         ) &&
         typeof item['data'] === 'string' &&
         isDate(item['data']) &&
+          (item['duracaoMinutos'] === undefined ||
+            (typeof item['duracaoMinutos'] === 'number' &&
+              Number.isInteger(item['duracaoMinutos']) &&
+              item['duracaoMinutos'] > 0 &&
+              item['duracaoMinutos'] < 1440)) &&
         (item['licaoIds'] === undefined || strings(item['licaoIds'])) &&
         strings(item['licoes']) &&
         ['regular', 'revisao', 'PR1', 'PR2', 'PR3'].includes(String(item['tipo'])),

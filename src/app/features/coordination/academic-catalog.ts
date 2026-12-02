@@ -23,6 +23,7 @@ import { Feedback } from '../../shared/ui/feedback';
 import { errorMessage, toggleValue } from '../../shared/utils/errors';
 import { ClassesStore } from '../classes/classes.store';
 import { restoreOnReload } from '../../core/navigation/form-draft';
+import { confirmUnsavedChanges, type UnsavedChanges } from '../../core/navigation/unsaved-changes';
 import { Pagination, TablePage } from '../../shared/ui/pagination';
 
 @Component({
@@ -32,7 +33,7 @@ import { Pagination, TablePage } from '../../shared/ui/pagination';
   styleUrl: './academic-catalog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AcademicCatalog {
+export class AcademicCatalog implements UnsavedChanges {
   readonly tabs = [
     { path: '/coordenacao', label: 'Catálogo' },
     { path: '/coordenacao/cadastros', label: 'Cadastros' },
@@ -72,14 +73,20 @@ export class AcademicCatalog {
   hasUnsavedChanges(): boolean {
     return !!this.form()?.dirty || this.assignmentDirty();
   }
+  saveChanges(): Promise<boolean> {
+    const form = this.form();
+    return form ? this.register(form) : this.saveTeachers();
+  }
   async changeClass(event: Event): Promise<void> {
     const select = event.target as HTMLSelectElement;
     const id = select.value;
     if (this.assignmentDirty()) {
       select.value = this.classId();
       if (
-        !(await this.dialog.confirm('Descartar as alterações nos vínculos?', {
-          confirmLabel: 'Descartar',
+        this.requests.saving() ||
+        !(await confirmUnsavedChanges(this, this.dialog, {
+          saveLabel: 'Salvar e trocar de turma',
+          discardLabel: 'Trocar de turma sem salvar',
         }))
       )
         return;
@@ -133,8 +140,8 @@ export class AcademicCatalog {
     }
   }
 
-  async register(form: NgForm): Promise<void> {
-    if (this.requests.saving()) return;
+  async register(form: NgForm): Promise<boolean> {
+    if (this.requests.saving()) return false;
     form.control.markAllAsTouched();
     if (form.invalid || !this.name.trim() || (this.kind === 'curso' && !this.area.trim()) ||
         (this.kind === 'professor' && !this.phone.trim()) ||
@@ -142,7 +149,7 @@ export class AcademicCatalog {
         (this.kind === 'curso' && !Number.isInteger(this.hours))) {
       this.catalogError.set(true);
       this.catalogMessage.set('Confira os campos obrigatórios e os valores informados. O CPF deve ter 11 dígitos e os números devem ser inteiros.');
-      return;
+      return false;
     }
     const nome = this.name.trim();
     const cursoId = this.courseId;
@@ -170,9 +177,11 @@ export class AcademicCatalog {
       form.resetForm({ tipo, cursoId, moduloId: this.moduleId });
       this.catalogError.set(false);
       this.catalogMessage.set('Cadastro salvo.');
+      return true;
     } catch (error: unknown) {
       this.catalogError.set(true);
       this.catalogMessage.set(errorMessage(error));
+      return false;
     }
   }
 
@@ -190,14 +199,22 @@ export class AcademicCatalog {
     this.selected.update((ids) => toggleValue(ids, id));
   }
 
-  async saveTeachers(): Promise<void> {
+  async saveTeachers(): Promise<boolean> {
+    if (this.requests.saving() || !this.assignmentDirty()) return false;
+    if (!this.selected().length) {
+      this.assignmentError.set(true);
+      this.assignmentMessage.set('Selecione pelo menos um professor para salvar os vínculos.');
+      return false;
+    }
     try {
       await this.classes.assignTeachers(this.classId(), this.selected());
       this.assignmentError.set(false);
       this.assignmentMessage.set('Vínculos salvos.');
+      return true;
     } catch (error: unknown) {
       this.assignmentError.set(true);
       this.assignmentMessage.set(errorMessage(error));
+      return false;
     }
   }
 }
