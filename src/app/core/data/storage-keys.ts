@@ -7,6 +7,8 @@ export const storageKeys = {
   assessments: 'ipb-avaliacoes-v2',
   lessonAssessments: 'ipb-avaliacoes-aulas-v2',
   attendance: 'ipb-presencas-v2',
-  session: 'ipb-sessao-v1',
+  demoDataset: 'ipb-demo-2026-1',
+  session: 'ipb-sessao-demo-v2',
+  demoUsername: 'ipb-login-demo-v2',
   username: 'ipb-login-username',
 } as const;

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
-import { lessonDurationMinutes } from '../../core/data/academic-records';
+import { isLessonTaught, lessonDurationMinutes } from '../../core/data/academic-records';
 import { DataTable } from '../../shared/ui/data-table';
 import { Pagination, TablePage } from '../../shared/ui/pagination';
 import { formatDate, localDate } from '../../shared/utils/dates';
@@ -20,8 +20,7 @@ export class MonthlyTime {
   private readonly classes = inject(ClassesStore);
   private readonly lessons = inject(LessonsStore);
   private readonly attendance = inject(AttendanceStore);
-  private readonly today = localDate();
-  private readonly currentPeriod = this.today.slice(0, 7);
+  private readonly currentPeriod = localDate().slice(0, 7);
   private readonly monthFormat = new Intl.DateTimeFormat('pt-BR', {
     month: 'long',
     year: 'numeric',
@@ -38,11 +37,8 @@ export class MonthlyTime {
       .records()
       .filter(
         (lesson) =>
-          lesson.data <= this.today &&
           (user?.perfil === 'coordenacao' || lesson.professorId === user?.id) &&
-          Object.values(attendance[lesson.turmaId]?.[lesson.data] ?? {}).some(
-            (mark) => mark === 'presente' || mark === 'falta',
-          ),
+          isLessonTaught(lesson, attendance),
       );
   });
   readonly periods = computed(() => {

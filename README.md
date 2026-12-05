@@ -13,7 +13,14 @@ npm run dev
 
 Abra `http://127.0.0.1:4173`. `npm start` também inicia o desenvolvimento. Para outra porta: `npx ng serve --host 127.0.0.1 --port 4200`.
 
-O acesso demonstrativo aceita os usuários `professor` e `coordenacao` com a senha pública `ipb123`. A opção de lembrar usuário guarda apenas o nome de acesso.
+**Contas públicas de demonstração**
+
+| Perfil                   | Usuário           | Senha           |
+| ------------------------ | ----------------- | --------------- |
+| João Batista (professor) | `joao.batista`    | `IhcGpti2026!`  |
+| Coordenação              | `coordenacao.ipb` | `CoordIPB2026!` |
+
+O cenário 2026/1 mostra João Batista como professor de **Interação Humano-Computador** às segundas e terças e de **Gerência de Projetos de Tecnologia da Informação** às segundas e quartas. As turmas têm os mesmos dez alunos fictícios e dez aulas cada, com frequência e avaliações de exemplo. [Ementa de IHC](https://facom.ufu.br/system/files/conteudo/gbc211-interacao-humano-computador.pdf) · [Ementa de GPTI](https://facom.ufu.br/system/files/conteudo/sei_5134028_ficha_de_componente_curricular_gbc208.pdf)
 
 Em **Coordenação**, cadastre cursos, módulos, lições, professores e coordenadores. Cada turma pode ter vários professores vinculados. No perfil de professor, novas turmas usam automaticamente a conta conectada. Cadastros de pessoas no catálogo representam dados pedagógicos. As contas de demonstração são independentes.
 
@@ -98,7 +105,7 @@ postman/simulations/   simulação opcional de transporte HTTP local
 
 ## Dados e compatibilidade
 
-Foram preservadas as chaves `ipb-turmas-v1`, `ipb-aulas-v1`, `ipb-presencas-v1`, `ipb-avaliacoes-v1`, `ipb-sessao-v1` e `ipb-login-username`, além das chaves de alunos, fixações e avaliações por aula descritas nos contratos. Em modo mock, os dados pedagógicos permanecem no `localStorage`, e a sessão demonstrativa no `sessionStorage`. Em modo api, a sessão é validada por HTTP e os dados vêm do servidor, sem inicialização da demonstração. O formato antigo da frequência indexada diretamente por data também é aceito. Dados demonstrativos são inseridos apenas quando a chave ainda não existe; listas vazias existentes continuam vazias.
+Em modo mock, os dados pedagógicos ficam no `localStorage` e a sessão demonstrativa no `sessionStorage`. Na primeira execução com o cenário 2026/1, o app troca as turmas antigas de demonstração e os registros vinculados a elas. As demais turmas e seus registros são preservados. No modo API, a sessão é validada por HTTP e os dados vêm do servidor.
 
 Para continuar usando dados de uma instalação anterior, sirva a aplicação na mesma origem (protocolo, host e porta) e no mesmo perfil do navegador. A migração dos arquivos não copia armazenamento entre origens.
 

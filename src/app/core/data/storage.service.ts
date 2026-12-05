@@ -46,14 +46,17 @@ export class StorageService {
     }
   }
 
-  initialize(key: string, value: unknown): void {
+  initialize(
+    key: string,
+    version: number,
+    entries: (previouslyInitialized: boolean) => readonly (readonly [string, unknown])[],
+  ): void {
     try {
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      this.report(
-        key,
-        'O armazenamento do navegador está indisponível. Não foi possível inicializar os dados.',
-      );
+      const previous = localStorage.getItem(key);
+      if (Number(previous) >= version) return;
+      this.writeMany([...entries(previous !== null), [key, version]]);
+    } catch (error: unknown) {
+      this.report(key, errorMessage(error));
     }
   }
 

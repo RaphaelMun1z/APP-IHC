@@ -94,12 +94,13 @@
           <app-data-table label="Aulas registradas na turma">
             <table class="lessons-table">
               <caption class="sr-only">
-                Data, conteúdo e ações das aulas registradas
+                Data, conteúdo, situação e ações das aulas registradas
               </caption>
               <thead>
                 <tr>
                   <th scope="col">Data</th>
                   <th scope="col">Conteúdo</th>
+                  <th scope="col">Situação</th>
                   <th scope="col" class="actions-cell">Ações</th>
                 </tr>
               </thead>
@@ -116,6 +117,11 @@
                       >
                     </td>
                     <td>{{ item.resumo }}</td>
+                    <td>
+                      <app-badge [tone]="item.taught ? 'success' : 'warning'">{{
+                        item.taught ? 'Ministrada' : 'Pendente'
+                      }}</app-badge>
+                    </td>
                     <td class="actions-cell">
                       <div class="row-actions">
                         <a
@@ -165,7 +171,7 @@
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="3" class="app-empty">Nenhuma aula registrada nesta turma.</td>
+                    <td colspan="4" class="app-empty">Nenhuma aula registrada nesta turma.</td>
                   </tr>
                 }
               </tbody>

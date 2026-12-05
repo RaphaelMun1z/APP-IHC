@@ -1,9 +1,9 @@
 ﻿import { Injectable, signal } from '@angular/core';
-import type { Session } from '../../models/domain';
+import type { Session, Teacher } from '../../models/domain';
 import { isSession } from '../../data/validators';
 import { storageKeys } from '../../data/storage-keys';
-import { demoAccess, demoCoordinationUsername } from '../../auth/demo-access';
-import { demoCoordinator, teachers } from '../../data/catalog';
+import { demoAccounts } from '../../auth/demo-access';
+import { demoCoordinator } from '../../data/catalog';
 
 @Injectable({ providedIn: 'root' })
 export class MockSession {
@@ -12,13 +12,14 @@ export class MockSession {
   private readonly sessionError = signal('');
   readonly error = this.sessionError.asReadonly();
 
-  login(username: string, password: string, remember: boolean): void {
-    const role = username.trim().toLowerCase();
-    // Public demonstration access, retained from the original app; this is not server authentication.
-    if ((role !== demoAccess.username && role !== demoCoordinationUsername) || password !== demoAccess.password)
+  login(username: string, password: string, teacher: Teacher): void {
+    const name = username.trim().toLowerCase();
+    const account = demoAccounts.find((candidate) => candidate.username === name);
+    if (!account || password !== account.password)
       throw new Error('Usuário ou senha incorretos.');
-    const { id, nome } = role === demoCoordinationUsername ? demoCoordinator : teachers[0];
-    const user: Session = { id, nome, perfil: role };
+    const { perfil } = account;
+    const { id, nome } = perfil === 'coordenacao' ? demoCoordinator : teacher;
+    const user: Session = { id, nome, perfil };
     try {
       sessionStorage.setItem(storageKeys.session, JSON.stringify(user));
     } catch {
@@ -26,26 +27,6 @@ export class MockSession {
     }
     this.current.set(user);
     this.sessionError.set('');
-    try {
-      if (remember) localStorage.setItem(storageKeys.username, username.trim());
-      else localStorage.removeItem(storageKeys.username);
-    } catch {
-      /* Remembering a username is optional; the session was saved successfully. */
-    }
-  }
-  rememberedUsername(): string {
-    try {
-      return localStorage.getItem(storageKeys.username) ?? '';
-    } catch {
-      return '';
-    }
-  }
-  forgetUsername(): void {
-    try {
-      localStorage.removeItem(storageKeys.username);
-    } catch {
-      /* Optional preference. */
-    }
   }
   logout(): void {
     try {

@@ -1,41 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { courses, criteria, demoCoordinator, teachers } from '../../data/catalog';
+import { criteria, demoCoordinator, isCatalog, legacyCatalog } from '../../data/catalog';
+import type { CatalogRecords } from '../../data/catalog';
 import { storageKeys } from '../../data/storage-keys';
 import { StorageService } from '../../data/storage.service';
-import type { Coordinator, Course, Teacher } from '../../models/domain';
+import type { Course } from '../../models/domain';
 import { ApiFailure } from '../contracts';
 import { MockSession } from './mock-session';
-
-interface CatalogRecords {
-  readonly coordenadores: readonly Coordinator[];
-  readonly professores: readonly Teacher[];
-  readonly cursos: readonly Course[];
-}
-
-function isCatalog(value: unknown): value is CatalogRecords {
-  const catalog = value as CatalogRecords | null;
-  const person = (item: unknown): boolean => {
-    const row = item as { id?: unknown; nome?: unknown } | null;
-    return typeof row?.id === 'string' && typeof row.nome === 'string';
-  };
-  return (
-    !!catalog &&
-    Array.isArray(catalog.coordenadores) &&
-    catalog.coordenadores.every(person) &&
-    Array.isArray(catalog.professores) &&
-    catalog.professores.every(person) &&
-    Array.isArray(catalog.cursos) &&
-    catalog.cursos.every(
-      (course: Course) =>
-        person(course) &&
-        Array.isArray(course.modulos) &&
-        course.modulos.every(
-          (module) =>
-            person(module) && Array.isArray(module.licoes) && (module.curriculo === undefined || Array.isArray(module.curriculo)),
-        ),
-    )
-  );
-}
 
 function requiredText(value: unknown): string {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > 150)
@@ -55,7 +25,7 @@ export class MockCatalogRepository {
   private readonly storage = inject(StorageService);
   readonly records = this.storage.collection<CatalogRecords>(
     storageKeys.catalog,
-    { coordenadores: [demoCoordinator], professores: teachers, cursos: courses },
+    legacyCatalog,
     isCatalog,
   );
 

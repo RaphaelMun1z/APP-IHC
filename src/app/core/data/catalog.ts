@@ -1,11 +1,37 @@
-import type {
-  Coordinator,
-  Student,
-  Criterion,
-  Teacher,
-  Course,
-  SchoolClass,
-} from '../models/domain';
+import type { Coordinator, Student, Criterion, Teacher, Course } from '../models/domain';
+
+export interface CatalogRecords {
+  readonly coordenadores: readonly Coordinator[];
+  readonly professores: readonly Teacher[];
+  readonly cursos: readonly Course[];
+}
+
+export function isCatalog(value: unknown): value is CatalogRecords {
+  const catalog = value as CatalogRecords | null;
+  const person = (item: unknown): boolean => {
+    const row = item as { id?: unknown; nome?: unknown } | null;
+    return typeof row?.id === 'string' && typeof row.nome === 'string';
+  };
+  return (
+    !!catalog &&
+    Array.isArray(catalog.coordenadores) &&
+    catalog.coordenadores.every(person) &&
+    Array.isArray(catalog.professores) &&
+    catalog.professores.every(person) &&
+    Array.isArray(catalog.cursos) &&
+    catalog.cursos.every(
+      (course: Course) =>
+        person(course) &&
+        Array.isArray(course.modulos) &&
+        course.modulos.every(
+          (module) =>
+            person(module) &&
+            Array.isArray(module.licoes) &&
+            (module.curriculo === undefined || Array.isArray(module.curriculo)),
+        ),
+    )
+  );
+}
 
 export const demoCoordinator: Coordinator = {
   id: 'coordenador-01',
@@ -14,7 +40,8 @@ export const demoCoordinator: Coordinator = {
   email: 'coordenacao@example.invalid',
 };
 
-export const students: readonly Student[] = [
+// Fallback for data saved before the demo catalog and roster were persisted.
+export const legacyStudents: readonly Student[] = [
   'Ana Clara Santos',
   'Bruno Oliveira',
   'Camila Rodrigues',
@@ -35,7 +62,6 @@ export const students: readonly Student[] = [
   nome,
   coordenadorId: demoCoordinator.id,
 }));
-
 export const criteria: readonly Criterion[] = [
   ['dominio-conteudo', 'Domínio do conteúdo'],
   ['raciocinio-analitico', 'Raciocínio analítico'],
@@ -49,12 +75,12 @@ export const criteria: readonly Criterion[] = [
   ['entrega-prazo', 'Entrega no prazo'],
 ].map(([id, nome]) => ({ id, nome }));
 
-export const teachers: readonly Teacher[] = [
+export const legacyTeachers: readonly Teacher[] = [
   { id: 'professor-01', nome: 'Mariana Oliveira', email: 'mariana@example.invalid' },
   { id: 'professor-02', nome: 'Rafael Santos', email: 'rafael@example.invalid' },
 ];
 
-export const courses: readonly Course[] = [
+export const legacyCourses: readonly Course[] = [
   {
     id: 'formacao',
     nome: 'Ciência da Computação',
@@ -126,54 +152,8 @@ export const courses: readonly Course[] = [
   })),
 }));
 
-export const defaultClasses: readonly SchoolClass[] = [
-  {
-    id: '6a',
-    nome: 'Ciência da Computação · 3º período A',
-    cursoId: 'formacao',
-    moduloId: 'identidade',
-    professorId: 'professor-01',
-    dias: [1, 3],
-    inicio: '08:00',
-    fim: '09:40',
-  },
-  {
-    id: '6b',
-    nome: 'Ciência da Computação · 5º período B',
-    cursoId: 'formacao',
-    moduloId: 'convivencia',
-    professorId: 'professor-01',
-    dias: [2, 4],
-    inicio: '10:00',
-    fim: '11:40',
-  },
-  {
-    id: '7a',
-    nome: 'Administração · 2º período A',
-    cursoId: 'projeto',
-    moduloId: 'caminhos',
-    professorId: 'professor-02',
-    dias: [1, 3],
-    inicio: '19:00',
-    fim: '20:40',
-  },
-  {
-    id: '7b',
-    nome: 'Administração · 4º período B',
-    cursoId: 'projeto',
-    moduloId: 'comunidade',
-    professorId: 'professor-02',
-    dias: [2, 4],
-    inicio: '20:50',
-    fim: '22:30',
-  },
-].map((turma) => ({
-  ...turma,
-  ativa: true,
-  coordenadorId: demoCoordinator.id,
-  faixaEtaria: 'Adultos',
-  modalidade: 'Presencial',
-  alunoIds: students.map((aluno) => aluno.id),
-  matriculas: students.map(({ id }) => ({ alunoId: id, turmaId: turma.id, dataMatricula: null })),
-  leciona: [{ professorId: turma.professorId, turmaId: turma.id }],
-}));
+export const legacyCatalog: CatalogRecords = {
+  coordenadores: [demoCoordinator],
+  professores: legacyTeachers,
+  cursos: legacyCourses,
+};

@@ -24,43 +24,32 @@ export class Login {
     password: ['', Validators.required],
     remember: true,
   });
-  readonly demoAccess = this.auth.demoAccess;
   readonly message = signal(this.auth.error());
+  readonly showRequiredErrors = signal(false);
   readonly help = signal<{ title: string; description: string } | null>(null);
-  fillDemo(coordinator = false): void {
-    const credentials = this.auth.demoCredentials(coordinator);
-    if (credentials) this.form.patchValue(credentials);
-    this.message.set('');
-  }
   rememberChanged(): void {
     if (!this.form.controls.remember.value) this.auth.forgetUsername();
   }
-  showHelp(kind: 'forgot' | 'google' | 'signup'): void {
+  showHelp(kind: 'forgot' | 'ufu'): void {
     const messages = {
       forgot: {
         title: 'Esqueceu a senha?',
         description:
           'A recuperação de senha ainda não está disponível.',
       },
-      google: {
-        title: 'Continuar com Google',
+      ufu: {
+        title: 'Acessar com conta UFU',
         description:
-          'O acesso com Google ainda não está disponível. Entre com seu usuário e senha do IPB.',
-      },
-      signup: {
-        title: 'Criar uma conta',
-        description:
-          'O cadastro ainda não está disponível.',
+          'O acesso com uma conta UFU ainda não está disponível. Entre com seu usuário e senha do IPB.',
       },
     };
     this.help.set(messages[kind]);
   }
   async submit(): Promise<void> {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.message.set('Informe seu usuário e senha.');
-      return;
-    }
+    this.message.set('');
+    this.showRequiredErrors.set(this.form.invalid);
+    if (this.form.invalid) return;
+
     try {
       const { username, password, remember } = this.form.getRawValue();
       await this.auth.login(username, password, remember);

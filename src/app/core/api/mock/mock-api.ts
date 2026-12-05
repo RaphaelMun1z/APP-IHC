@@ -7,7 +7,8 @@ import { MockLessonsRepository } from './lessons.repository';
 import { MockAttendanceRepository } from './attendance.repository';
 import { MockAssessmentsRepository } from './assessments.repository';
 import { MockCatalogRepository } from './catalog.repository';
-import { initializeDemoData } from '../../data/demo-data';
+import { demoTeacher } from '../../data/demo-data';
+import { initializeDemoData } from '../../data/demo-migration';
 import { StorageService } from '../../data/storage.service';
 import { isAssessments, isAttendance, isClass, isLessons, isMeetingList } from '../../data/validators';
 import type { LessonRequest, ListResponse, StudentRequest } from '../contracts';
@@ -136,7 +137,10 @@ export class MockApi {
       )
         return badRequest();
       try {
-        this.auth.login(body['username'], body['password'], false);
+        const teacher = inject(MockCatalogRepository).records().professores.find(
+          ({ id }) => id === demoTeacher.id,
+        );
+        this.auth.login(body['username'], body['password'], teacher ?? demoTeacher);
       } catch (error: unknown) {
         if (error instanceof Error && error.message === 'Usuário ou senha incorretos.')
           throw new ApiFailure(401, { code: 'INVALID_CREDENTIALS', message: error.message });

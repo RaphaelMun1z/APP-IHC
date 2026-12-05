@@ -34,9 +34,9 @@ paths:
       operationId: login
       summary: Autenticar e iniciar sessão
       description:
-        No mock, aceita professor e coordenacao com senha ipb123; trim e lowercase no usuário. Credenciais inválidas
-        retornam 401. Persiste somente o DTO da sessão, nunca senha. Em API real, cookie HttpOnly é proposta
-        pendente de validação.
+        O mock aceita as contas de demonstração joao.batista e coordenacao.ipb com as senhas do README.
+        O usuário é normalizado antes da validação. Credenciais inválidas retornam 401.
+        A sessão guarda apenas o DTO do usuário. O uso de cookie HttpOnly em API real aguarda validação.
       tags:
         - Autenticação
       x-authorized-role: public
@@ -49,7 +49,7 @@ paths:
                 $ref: '#/components/schemas/Session'
               example:
                 id: professor-01
-                nome: Mariana Oliveira
+                nome: João Batista
                 perfil: professor
         '400':
           description: Estrutura JSON inválida.
@@ -104,8 +104,8 @@ paths:
             schema:
               $ref: '#/components/schemas/LoginRequest'
             example:
-              username: professor
-              password: ipb123
+              username: joao.batista
+              password: 'IhcGpti2026!'
     get:
       operationId: getSession
       summary: Validar/restaurar sessão
@@ -122,7 +122,7 @@ paths:
                 $ref: '#/components/schemas/Session'
               example:
                 id: professor-01
-                nome: Mariana Oliveira
+                nome: João Batista
                 perfil: professor
         '401':
           description: Credenciais inválidas ou sessão ausente/expirada.
@@ -237,8 +237,8 @@ paths:
                           - Escolhas e consequências
                 professores:
                   - id: professor-01
-                    nome: Mariana Oliveira
-                    email: mariana@example.invalid
+                    nome: João Batista
+                    email: joao.batista@example.invalid
                 coordenadores:
                   - id: coordenador-01
                     nome: Coordenação Pedagógica
@@ -2065,10 +2065,10 @@ components:
       properties:
         username:
           type: string
-          description: 'No mock: professor ou coordenacao, sem distinção entre maiúsculas e minúsculas.'
+          description: 'No mock: joao.batista ou coordenacao.ipb, sem distinção entre maiúsculas e minúsculas.'
         password:
           type: string
-          description: 'No mock: credencial pública ipb123.'
+          description: Senha da conta de demonstração correspondente, conforme o README.
       required:
         - username
         - password

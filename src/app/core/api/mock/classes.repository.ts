@@ -2,7 +2,7 @@
 import { MockSession } from './mock-session';
 import { StorageService } from '../../data/storage.service';
 import { storageKeys } from '../../data/storage-keys';
-import { defaultClasses, demoCoordinator, students } from '../../data/catalog';
+import { demoCoordinator, legacyStudents } from '../../data/catalog';
 import { classMeetings, enrollments, teachingAssignments, validMeetingTime } from '../../data/academic-records';
 import { isDate, localDate } from '../../../shared/utils/dates';
 import { studentFields } from '../../models/domain';
@@ -34,7 +34,7 @@ export class MockClassesRepository {
   private readonly storage = inject(StorageService);
   private readonly all = this.storage.collection<readonly SchoolClass[]>(
     storageKeys.classes,
-    defaultClasses,
+    [],
     isClasses,
   );
   private readonly pinnedIds = this.storage.collection<readonly string[]>(
@@ -62,7 +62,7 @@ export class MockClassesRepository {
   });
   private readonly studentList = this.storage.collection<readonly Student[]>(
     storageKeys.students,
-    students,
+    legacyStudents,
     isStudents,
   );
   private readonly studentRecords = computed(() =>

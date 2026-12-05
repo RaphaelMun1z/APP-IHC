@@ -17,7 +17,7 @@ import { HistoryStore } from '../history/history.store';
 import { ClassesStore } from './classes.store';
 import { contextParam } from '../../core/navigation/context';
 import { formatDate } from '../../shared/utils/dates';
-import { classMeetings, teachingAssignments } from '../../core/data/academic-records';
+import { classMeetings, isLessonTaught, teachingAssignments } from '../../core/data/academic-records';
 import { Feedback } from '../../shared/ui/feedback';
 import { errorMessage } from '../../shared/utils/errors';
 import { AttendanceStore } from '../attendance/attendance.store';
@@ -76,7 +76,13 @@ export class ClassDetails {
       .filter((item) => item.turmaId === this.group()?.id && item.tipo === 'aula'),
   );
   readonly lessonPaging = new TablePage(() => this.lessons().length);
-  readonly visibleLessons = computed(() => this.lessonPaging.slice(this.lessons()));
+  readonly visibleLessons = computed(() => {
+    const attendance = this.attendance.records();
+    return this.lessonPaging.slice(this.lessons()).map((lesson) => ({
+      ...lesson,
+      taught: isLessonTaught(lesson, attendance),
+    }));
+  });
   readonly teachers = computed(() => {
     const group = this.group();
     const ids = group ? teachingAssignments(group).map(({ professorId }) => professorId) : [];

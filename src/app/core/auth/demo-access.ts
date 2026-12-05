@@ -1,3 +1,5 @@
 // Public demonstration credentials, never used for real API authentication.
-export const demoAccess = { username: 'professor', password: 'ipb123' } as const;
-export const demoCoordinationUsername = 'coordenacao';
+export const demoAccounts = [
+  { perfil: 'professor', username: 'joao.batista', password: 'IhcGpti2026!' },
+  { perfil: 'coordenacao', username: 'coordenacao.ipb', password: 'CoordIPB2026!' },
+] as const;

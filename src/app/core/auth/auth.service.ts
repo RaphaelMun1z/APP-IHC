@@ -6,18 +6,18 @@ import { SessionState } from './session-state';
 import { DataState } from '../api/data-state';
 import { RequestState } from '../api/request-state';
 import { storageKeys } from '../data/storage-keys';
+import { API_CONFIG } from '../api/api.config';
 import { ApiFailure } from '../api/contracts';
 import { errorMessage } from '../../shared/utils/errors';
-import { API_CONFIG } from '../api/api.config';
-import { demoAccess, demoCoordinationUsername } from './demo-access';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  readonly demoAccess = inject(API_CONFIG).mode === 'mock' ? demoAccess : null;
   private readonly api = inject(AuthApi);
   private readonly state = inject(SessionState);
   private readonly data = inject(DataState);
   private readonly requests = inject(RequestState);
+  private readonly usernameKey =
+    inject(API_CONFIG).mode === 'mock' ? storageKeys.demoUsername : storageKeys.username;
   private restoring?: Observable<boolean>;
   readonly user = this.state.user.asReadonly();
   readonly error = this.state.error.asReadonly();
@@ -54,8 +54,8 @@ export class AuthService {
           this.state.checked.set(true);
           this.state.error.set('');
           try {
-            if (remember) localStorage.setItem(storageKeys.username, username.trim());
-            else localStorage.removeItem(storageKeys.username);
+            if (remember) localStorage.setItem(this.usernameKey, username.trim());
+            else localStorage.removeItem(this.usernameKey);
           } catch {
             /* Optional preference; authentication already succeeded. */
           }
@@ -63,24 +63,16 @@ export class AuthService {
       ),
     );
   }
-  demoCredentials(coordinator: boolean) {
-    if (!this.demoAccess) return null;
-    return {
-      username: coordinator ? demoCoordinationUsername : this.demoAccess.username,
-      password: this.demoAccess.password,
-    };
-  }
-
   rememberedUsername(): string {
     try {
-      return localStorage.getItem(storageKeys.username) ?? '';
+      return localStorage.getItem(this.usernameKey) ?? '';
     } catch {
       return '';
     }
   }
   forgetUsername(): void {
     try {
-      localStorage.removeItem(storageKeys.username);
+      localStorage.removeItem(this.usernameKey);
     } catch {
       /* Optional preference. */
     }

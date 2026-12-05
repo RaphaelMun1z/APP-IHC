@@ -51,24 +51,12 @@
   background: linear-gradient(rgb(0 0 0 / 24%), transparent 30%, transparent 55%, rgb(0 0 0 / 55%));
   pointer-events: none;
 }
-.app-login-wordmark {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
 .app-login-logo {
   display: block;
+  align-self: flex-start;
   width: auto;
   height: 3.5rem;
   object-fit: contain;
-}
-.app-login-wordmark > span {
-  border-left: 1px solid rgb(255 255 255 / 40%);
-  padding-left: 1rem;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.5;
-  white-space: nowrap;
 }
 
 .app-login-form {
@@ -103,6 +91,10 @@
   color: #717477;
   font-size: var(--font-size-control);
   line-height: 1.5;
+}
+
+.app-login .required-note {
+  margin: var(--space-2) 0 0;
 }
 
 .app-login-field {
@@ -225,7 +217,7 @@
 }
 
 .app-login-submit,
-.app-login-google {
+.app-login-ufu {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -267,62 +259,17 @@
   flex: 1;
   background: #efeff1;
 }
-.app-login-google {
+.app-login-ufu {
   padding-inline: 2.75rem;
   background: #f5f6f7;
   color: #171717;
 }
-.app-login-google:hover {
+.app-login-ufu:hover {
   background: #edeef1;
 }
-.app-login-google svg {
+.app-login-ufu img {
   position: absolute;
   left: 1rem;
-  width: 1.25rem;
-  height: 1.25rem;
-}
-.app-login-signup {
-  margin: 1rem 0 0;
-  color: #717477;
-  text-align: center;
-  font-size: var(--font-size-help);
-  line-height: 1.5;
-}
-.app-login-signup button {
-  min-height: var(--control-height);
-}
-.app-login-dev {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: var(--control-height);
-  margin-top: 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px dashed #d5d5da;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: #717477;
-  font: inherit;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  cursor: pointer;
-}
-.app-login-dev:hover {
-  border-color: #a9a9b3;
-  background: #f5f6f7;
-  color: #171717;
-}
-.app-login-dev-badge {
-  flex-shrink: 0;
-  padding: 0.125rem 0.375rem;
-  border-radius: 0.25rem;
-  background: #edeef1;
-  color: #61616b;
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
 }
 .app-login :where(button, a):focus-visible {
   outline: 2px solid #7852ff;

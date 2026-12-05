@@ -1,4 +1,5 @@
 import type {
+  AttendanceData,
   ClassMeeting,
   Enrollment,
   Lesson,
@@ -41,6 +42,15 @@ export function lessonDurationMinutes(group: SchoolClass, date: string): number 
   if (!validMeetingTime(meeting)) return null;
   const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
   return toMinutes(meeting.fim) - toMinutes(meeting.inicio);
+}
+
+export function isLessonTaught(
+  { turmaId, data }: Pick<Lesson, 'turmaId' | 'data'>,
+  attendance: AttendanceData,
+): boolean {
+  return Object.values(attendance[turmaId]?.[data] ?? {}).some(
+    (mark) => mark === 'presente' || mark === 'falta',
+  );
 }
 
 export function enrollments(group: SchoolClass): readonly Enrollment[] {
