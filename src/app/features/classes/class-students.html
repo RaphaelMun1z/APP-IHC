@@ -25,7 +25,9 @@
               <tr>
                 <th scope="row">
                   <span class="person-name"
-                    ><app-person-avatar [name]="student.nome" />{{ student.nome }}</span
+                    ><app-person-avatar [name]="student.nome" [photo]="true" />{{
+                      student.nome
+                    }}</span
                   >
                 </th>
                 <td><app-badge tone="success">Matriculado</app-badge></td>

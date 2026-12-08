@@ -82,7 +82,9 @@
               <tr>
                 <th scope="row">
                   <span class="person-name"
-                    ><app-person-avatar [name]="student.nome" />{{ student.nome }}</span
+                    ><app-person-avatar [name]="student.nome" [photo]="true" />{{
+                      student.nome
+                    }}</span
                   >
                 </th>
                 <td>
@@ -142,7 +144,9 @@
             <tr>
               <th scope="row">
                 <span class="person-name"
-                  ><app-person-avatar [name]="row.student.nome" />{{ row.student.nome }}</span
+                  ><app-person-avatar [name]="row.student.nome" [photo]="true" />{{
+                    row.student.nome
+                  }}</span
                 >
               </th>
               <td>{{ row.criterion.nome }}</td>

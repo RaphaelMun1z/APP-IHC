@@ -173,6 +173,19 @@ test('professor edita o perfil, mantém o rascunho após falha e recupera os dad
   await expect(profile.getByText('(34) 99999-0101')).toBeVisible();
 });
 
+test('foto do aluno abre e fecha em uma janela ampliada', async ({ page }) => {
+  await login(page);
+  await page.goto(`${ihc}/alunos`);
+  await page.getByRole('button', { name: 'Ampliar foto de Alice Moreira Campos' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Foto de Alice Moreira Campos' });
+  await expect(dialog.getByRole('img', { name: 'Foto de Alice Moreira Campos' })).toBeVisible();
+  await expect
+    .poll(() => dialog.getByRole('img').evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
 test('coordenação consulta o próprio perfil', async ({ page }) => {
   await login(page, 'coordinator');
   await page.getByRole('link', { name: 'Meu perfil' }).click();

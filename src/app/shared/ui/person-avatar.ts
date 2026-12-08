@@ -1,14 +1,69 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { Modal } from './modal';
 
 @Component({
   selector: 'app-person-avatar',
-  template:
-    '<span class="person-avatar" aria-hidden="true" [attr.data-tone]="tone()">{{ initials() }}</span>',
+  imports: [Modal],
+  template: `
+    @if (photo() && !photoFailed()) {
+      <button
+        class="photo-button"
+        type="button"
+        [attr.aria-label]="'Ampliar foto de ' + name()"
+        [title]="'Ampliar foto de ' + name()"
+        (click)="photoOpen.set(true)"
+      >
+        <img src="assets/foto.png" alt="" (error)="photoFailed.set(true)" />
+      </button>
+      @if (photoOpen()) {
+        <app-modal
+          [title]="'Foto de ' + name()"
+          [open]="true"
+          [compact]="true"
+          (closed)="photoOpen.set(false)"
+        >
+          <img class="photo-expanded" src="assets/foto.png" [alt]="'Foto de ' + name()" />
+        </app-modal>
+      }
+    } @else {
+      <span class="person-avatar" aria-hidden="true" [attr.data-tone]="tone()">{{
+        initials()
+      }}</span>
+    }
+  `,
   styles: `
     :host {
       display: inline-flex;
       flex: none;
       vertical-align: middle;
+    }
+    button.photo-button {
+      display: block;
+      width: 2rem;
+      height: 2rem;
+      min-height: 0;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--color-border);
+      border-radius: 50%;
+      background: var(--color-surface);
+      cursor: pointer;
+    }
+    .photo-button img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .photo-button:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+    .photo-expanded {
+      display: block;
+      width: 100%;
+      max-height: min(70dvh, 30rem);
+      object-fit: contain;
     }
     .person-avatar {
       display: inline-grid;
@@ -46,6 +101,9 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 })
 export class PersonAvatar {
   readonly name = input.required<string>();
+  readonly photo = input(false);
+  readonly photoFailed = signal(false);
+  readonly photoOpen = signal(false);
   readonly initials = computed(() =>
     this.name()
       .trim()

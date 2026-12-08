@@ -133,7 +133,9 @@
               <tr>
                 <th scope="row" class="student-column">
                   <span class="person-name"
-                    ><app-person-avatar [name]="student.nome" />{{ student.nome }}</span
+                    ><app-person-avatar [name]="student.nome" [photo]="true" />{{
+                      student.nome
+                    }}</span
                   >
                 </th>
                 @for (column of columns(); track column.date) {
