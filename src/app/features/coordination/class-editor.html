@@ -302,7 +302,7 @@
                 }
               </div>
             </section>
-            <app-feedback [message]="message()" [error]="true" />
+            <app-feedback [message]="message()" [error]="true" (dismissed)="message.set('')" />
             <p class="required-note">* Campos obrigatórios</p>
             <nav class="form-wizard-actions class-editor-actions" aria-label="Navegação das etapas">
               <a appAction="close" class="app-button form-action danger" [routerLink]="backLink"

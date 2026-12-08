@@ -12,7 +12,35 @@ export const coordinationRoutes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        loadComponent: () => import('./academic-catalog').then((m) => m.AcademicCatalog),
+        redirectTo: 'cursos',
+      },
+      ...[
+        ['modulos', 'modulo'],
+        ['licoes', 'licao'],
+        ['professores', 'professor'],
+        ['equipe', 'coordenador'],
+      ].flatMap(([path, kind]) => [
+        {
+          path,
+          data: { kind },
+          loadComponent: () => import('./entity-list').then((m) => m.EntityList),
+        },
+        {
+          path: `${path}/novo`,
+          data: { kind },
+          canDeactivate: [unsavedChangesGuard],
+          loadComponent: () => import('./catalog-registration').then((m) => m.CatalogRegistration),
+        },
+      ]),
+      {
+        path: 'cursos',
+        data: { kind: 'curso' },
+        loadComponent: () => import('./entity-list').then((m) => m.EntityList),
+      },
+      {
+        path: 'cursos/novo',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./course-wizard').then((m) => m.CourseWizard),
       },
       {
         path: 'cadastros',

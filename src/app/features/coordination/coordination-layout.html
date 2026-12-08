@@ -1,16 +1,18 @@
 <main class="app-page">
-  <nav class="coordination-nav" aria-label="Coordenação pedagógica">
-    @for (tab of tabs; track tab.path) {
-      <a
-        [routerLink]="tab.path"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        ariaCurrentWhenActive="page"
-        ><span class="material-symbols-outlined" aria-hidden="true">{{ tab.icon }}</span
-        >{{ tab.label }}</a
-      >
-    }
-  </nav>
+  <div class="context-tabs-scroll">
+    <nav class="context-tabs" aria-label="Coordenação pedagógica">
+      @for (tab of tabs; track tab.path) {
+        <a
+          [routerLink]="tab.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: false }"
+          ariaCurrentWhenActive="page"
+          ><span class="material-symbols-outlined" aria-hidden="true">{{ tab.icon }}</span
+          >{{ tab.label }}</a
+        >
+      }
+    </nav>
+  </div>
   <div class="surface content-scroll academic-content">
     <router-outlet appRouteMotion />
   </div>

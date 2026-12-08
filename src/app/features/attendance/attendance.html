@@ -62,7 +62,7 @@
     @if (!lessonContext && group()?.ativa && todayWithoutLesson()) {
       <p>Nenhuma aula cadastrada para esta turma hoje.</p>
     }
-    <app-feedback [message]="message()" [error]="isError()" />
+    <app-feedback [message]="message()" [error]="isError()" (dismissed)="message.set('')" />
     <div class="presencas-legend" aria-label="Legenda">
       <span><i class="status-dot is-present"></i>Presente</span
       ><span><i class="status-dot is-absent"></i>Falta</span

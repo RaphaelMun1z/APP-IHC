@@ -8,7 +8,7 @@
         plural="aulas"
       />
       <app-feedback [message]="store.migrationMessage()" [error]="true" />
-      <app-feedback [message]="message()" [error]="isError()" />
+      <app-feedback [message]="message()" [error]="isError()" (dismissed)="message.set('')" />
       <app-data-table label="Aulas disponíveis para avaliação">
         <table class="avaliacao-lessons-table">
           <caption class="sr-only">
@@ -143,7 +143,7 @@
         <p>A avaliação desta aula será liberada em {{ formatDate(lesson.data) }}.</p>
       }
       <app-feedback [message]="store.migrationMessage()" [error]="true" />
-      <app-feedback [message]="message()" [error]="isError()" />
+      <app-feedback [message]="message()" [error]="isError()" (dismissed)="message.set('')" />
       <div class="avaliacao-legend">
         <span><i class="evaluation-dot ok">✓</i>Atendeu ao critério</span
         ><span><i class="evaluation-dot no">×</i>Precisa desenvolver</span

@@ -1,0 +1,97 @@
+<section class="entity-list">
+  <header class="entity-header">
+    <h2>{{ label.plural }}</h2>
+    <a
+      appAction="add"
+      class="app-button primary"
+      [routerLink]="['/coordenacao', label.route, 'novo']"
+      >Novo {{ label.singular }}</a
+    >
+  </header>
+  <div class="entity-filters">
+    <label class="field"
+      >Buscar {{ label.plural.toLowerCase()
+      }}<input
+        #query
+        type="search"
+        [placeholder]="'Buscar ' + label.plural.toLowerCase()"
+        [value]="search()"
+        (input)="search.set(query.value); paging.page.set(1)"
+    /></label>
+    @if (kind === 'modulo' || kind === 'licao') {
+      <label class="field"
+        >Curso<select
+          #courseFilter
+          [value]="course()"
+          (change)="course.set(courseFilter.value); paging.page.set(1)"
+        >
+          <option value="">Todos os cursos</option>
+          @for (item of courses(); track item.id) {
+            <option [value]="item.id">{{ item.nome }}</option>
+          }
+        </select></label
+      >
+    }
+  </div>
+  <app-data-table [label]="label.plural">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">
+            {{
+              kind === 'modulo' || kind === 'licao'
+                ? 'Vínculo'
+                : kind === 'curso'
+                  ? 'Área'
+                  : 'E-mail'
+            }}
+          </th>
+          <th scope="col">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of visible(); track row.id) {
+          <tr>
+            <th scope="row">{{ row.name }}</th>
+            <td>{{ row.detail || 'Não informado' }}</td>
+            <td>
+              @if (kind === 'curso') {
+                <a
+                  class="app-button"
+                  [routerLink]="['/coordenacao/modulos/novo']"
+                  [queryParams]="{ curso: row.id }"
+                  >Novo módulo</a
+                >
+              }
+              @if (kind === 'modulo') {
+                <a
+                  class="app-button"
+                  [routerLink]="['/coordenacao/licoes/novo']"
+                  [queryParams]="{ curso: row.parent, modulo: row.id }"
+                  >Nova lição</a
+                >
+              }
+              @if (kind === 'professor') {
+                <a class="app-button" routerLink="/coordenacao/vinculos">Vínculos com turmas</a>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="3" class="app-empty">Nenhum registro encontrado.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </app-data-table>
+  @if (filtered().length > paging.size()) {
+    <app-pagination
+      [total]="filtered().length"
+      [page]="paging.current()"
+      [size]="paging.size()"
+      (pageChange)="paging.page.set($event)"
+      (sizeChange)="paging.resize($event)"
+    />
+  }
+</section>

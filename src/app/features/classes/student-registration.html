@@ -67,7 +67,12 @@
                             inputmode="numeric"
                             placeholder="00000-000"
                             (input)="cepMessage.set('')"
-                            aria-describedby="cep-message"
+                            [attr.aria-describedby]="
+                              form.controls.details.controls['cep'].touched &&
+                              form.controls.details.controls['cep'].invalid
+                                ? 'cep-message'
+                                : null
+                            "
                             [attr.aria-invalid]="
                               form.controls.details.controls['cep'].touched &&
                               form.controls.details.controls['cep'].invalid
@@ -84,20 +89,15 @@
                             title="Buscar endereço pelo CEP"
                           ></button>
                         </div>
-                        <small
-                          id="cep-message"
-                          role="status"
-                          [class.field-error]="
-                            form.controls.details.controls['cep'].touched &&
-                            form.controls.details.controls['cep'].invalid
-                          "
-                          >{{
-                            form.controls.details.controls['cep'].touched &&
-                            form.controls.details.controls['cep'].invalid
-                              ? 'Informe um CEP com 8 dígitos.'
-                              : cepMessage()
-                          }}</small
-                        >
+                        @if (
+                          form.controls.details.controls['cep'].touched &&
+                          form.controls.details.controls['cep'].invalid
+                        ) {
+                          <small id="cep-message" class="field-error"
+                            >Informe um CEP com 8 dígitos.</small
+                          >
+                        }
+                        <app-feedback [message]="cepMessage()" [error]="true" (dismissed)="cepMessage.set('')" />
                       </div>
                     } @else {
                       <label
@@ -153,6 +153,7 @@
               id="student-registration-message"
               [message]="message()"
               [error]="isError()"
+              (dismissed)="message.set('')"
             />
             <p class="required-note">* Campos obrigatórios</p>
             <nav class="form-wizard-actions" aria-label="Ações do formulário">

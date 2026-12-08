@@ -4,6 +4,16 @@
     <p>Selecione a turma e os professores vinculados.</p>
   </header>
   <label class="field"
+    ><span>Buscar turma</span
+    ><input
+      #classQuery
+      type="search"
+      placeholder="Buscar por nome"
+      [value]="classSearch()"
+      [disabled]="requests.saving()"
+      (input)="classSearch.set(classQuery.value)"
+  /></label>
+  <label class="field"
     ><span>Turma <span class="required-mark" aria-hidden="true">*</span></span>
     <select
       [value]="classId()"
@@ -12,7 +22,7 @@
       required
     >
       <option value="">Selecione</option>
-      @for (group of classes.accessible(); track group.id) {
+      @for (group of visibleClasses(); track group.id) {
         <option [value]="group.id">{{ group.nome }}</option>
       }
     </select>
@@ -48,9 +58,21 @@
       </div>
     </fieldset>
   }
-  <app-feedback [message]="assignmentMessage()" [error]="assignmentError()" />
+  <app-feedback [message]="assignmentMessage()" [error]="assignmentError()" (dismissed)="assignmentMessage.set('')" />
   <p class="required-note form-grid-wide">* Campos obrigatórios</p>
-  <div class="app-actions">
+  <nav class="form-wizard-actions form-grid-wide" aria-label="Ações dos vínculos">
+    @if (group()) {
+      <button
+        appAction="close"
+        class="app-button form-action danger"
+        type="button"
+        [disabled]="!assignmentDirty() || requests.saving()"
+        (click)="cancelChanges()"
+      >
+        Cancelar
+      </button>
+    }
+    <a appAction="add" class="app-button form-action" routerLink="/turma-form">Nova turma</a>
     @if (group()) {
       <button
         appAction="save"
@@ -62,6 +84,5 @@
         Salvar vínculos
       </button>
     }
-    <a appAction="add" class="app-button form-action" routerLink="/turma-form">Nova turma</a>
-  </div>
+  </nav>
 </section>

@@ -11,8 +11,10 @@ import { RouteMotion } from '../../core/navigation/route-motion';
 })
 export class CoordinationLayout {
   readonly tabs = [
-    { path: '/coordenacao', label: 'Catálogo', icon: 'menu_book' },
-    { path: '/coordenacao/cadastros', label: 'Cadastros', icon: 'person_add' },
-    { path: '/coordenacao/vinculos', label: 'Vínculos', icon: 'link' },
+    { path: '/coordenacao/cursos', label: 'Cursos', icon: 'school' },
+    { path: '/coordenacao/modulos', label: 'Módulos', icon: 'folder' },
+    { path: '/coordenacao/licoes', label: 'Lições', icon: 'menu_book' },
+    { path: '/coordenacao/professores', label: 'Professores', icon: 'person' },
+    { path: '/coordenacao/equipe', label: 'Coordenação pedagógica', icon: 'groups' },
   ];
 }

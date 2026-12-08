@@ -1,0 +1,33 @@
+.entity-list {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.entity-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.entity-header h2 {
+  font-size: 1.125rem;
+  color: var(--color-text);
+}
+.entity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.entity-filters .field {
+  flex: 1 1 15rem;
+  max-width: 28rem;
+}
+.entity-filters input,
+.entity-filters select {
+  min-height: var(--control-height);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: white;
+}

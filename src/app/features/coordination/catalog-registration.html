@@ -1,7 +1,7 @@
 <section class="form-wizard-panel">
   <header class="coordination-heading">
     <h2>Cadastros pedagógicos</h2>
-    <p>Escolha o tipo de cadastro e preencha os dados.</p>
+    <p>Preencha os dados para cadastrar.</p>
   </header>
   <form
     class="form-grid"
@@ -11,16 +11,18 @@
     (input)="catalogMessage.set('')"
     (change)="catalogMessage.set(''); nextRegistration.set(null)"
   >
-    <label class="field"
-      ><span>Tipo de cadastro <span class="required-mark" aria-hidden="true">*</span></span>
-      <select name="tipo" [(ngModel)]="kind" required>
-        <option value="curso">Curso</option>
-        <option value="modulo">Módulo</option>
-        <option value="licao">Lição</option>
-        <option value="professor">Professor</option>
-        <option value="coordenador">Coordenação pedagógica</option>
-      </select>
-    </label>
+    @if (!contextual) {
+      <label class="field"
+        ><span>Tipo de cadastro <span class="required-mark" aria-hidden="true">*</span></span>
+        <select name="tipo" [(ngModel)]="kind" required>
+          <option value="curso">Curso</option>
+          <option value="modulo">Módulo</option>
+          <option value="licao">Lição</option>
+          <option value="professor">Professor</option>
+          <option value="coordenador">Coordenação pedagógica</option>
+        </select>
+      </label>
+    }
     @if (kind === 'modulo' || kind === 'licao') {
       <label class="field"
         ><span id="catalog-curso-label"
@@ -34,8 +36,8 @@
             cursoField.touched && cursoField.invalid ? 'catalog-curso-error' : null
           "
           name="cursoId"
-          [(ngModel)]="courseId"
-          (ngModelChange)="moduleId = ''"
+          [ngModel]="courseId"
+          (ngModelChange)="changeCourse($event)"
           required
         >
           <option value="">Selecione</option>
@@ -137,7 +139,7 @@
       <label class="field"
         ><span id="catalog-area-label"
           >Área <span class="required-mark" aria-hidden="true">*</span></span
-        ><input
+        ><select
           #areaField="ngModel"
           aria-labelledby="catalog-area-label"
           [attr.aria-invalid]="areaField.touched && areaField.invalid"
@@ -146,10 +148,16 @@
           "
           name="area"
           [(ngModel)]="area"
-          placeholder="Ex.: Educação"
           required
-          maxlength="150"
-        />
+        >
+          <option value="">Selecione uma área</option>
+          @if (area && !areas().includes(area)) {
+            <option [value]="area">{{ area }}</option>
+          }
+          @for (option of areas(); track option) {
+            <option [value]="option">{{ option }}</option>
+          }
+        </select>
         @if (areaField.touched && areaField.invalid) {
           <small id="catalog-area-error" class="field-error">{{
             areaField.errors | fieldError
@@ -265,7 +273,7 @@
         }
       </label>
     }
-    <app-feedback [message]="catalogMessage()" [error]="catalogError()" />
+    <app-feedback [message]="catalogMessage()" [error]="catalogError()" (dismissed)="catalogMessage.set('')" />
     @if (nextRegistration(); as next) {
       <div class="app-actions">
         <button
@@ -279,7 +287,10 @@
       </div>
     }
     <p class="required-note form-grid-wide">* Campos obrigatórios</p>
-    <div class="app-actions">
+    <nav class="form-wizard-actions form-grid-wide" aria-label="Ações do cadastro">
+      <a appAction="close" class="app-button form-action danger" [routerLink]="backLink"
+        >Cancelar</a
+      >
       <button
         appAction="save"
         class="app-button form-action primary"
@@ -288,6 +299,6 @@
       >
         Cadastrar
       </button>
-    </div>
+    </nav>
   </form>
 </section>

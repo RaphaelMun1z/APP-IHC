@@ -143,11 +143,11 @@ test('professor edita o perfil, mantém o rascunho após falha e recupera os dad
     };
   });
   await save.click();
-  await expect(profile.getByRole('alert')).toContainText('Não foi possível salvar');
+  await expect(page.getByRole('alert')).toContainText('Não foi possível salvar');
   await expect(name).toHaveValue('João Batista Silva');
   await expect(heading).toHaveText('João Batista');
   await save.click();
-  await expect(profile.getByRole('status')).toContainText('Perfil atualizado.');
+  await expect(page.getByRole('status')).toContainText('Perfil atualizado.');
   await expect(heading).toHaveText('João Batista Silva');
   await expect(page.getByRole('link', { name: 'Meu perfil' })).toContainText('João Batista Silva');
 
@@ -162,6 +162,96 @@ test('coordenação consulta o próprio perfil', async ({ page }) => {
   await page.getByRole('link', { name: 'Meu perfil' }).click();
   await expect(page.getByRole('main').getByText('Coordenação pedagógica').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Editar perfil' })).toHaveCount(0);
+});
+
+test('feedback aparece como notificação flutuante e pode ser fechado', async ({ page }) => {
+  await login(page);
+  await page.getByRole('link', { name: 'Meu perfil' }).click();
+  await page.getByRole('button', { name: 'Editar perfil' }).click();
+  await page.getByRole('textbox', { name: 'Nome', exact: true }).fill('');
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Confira os campos');
+  expect(await alert.evaluate((element) => getComputedStyle(element.parentElement!).position)).toBe(
+    'fixed',
+  );
+  await alert.getByRole('button', { name: 'Fechar notificação' }).click();
+  await expect(alert).toHaveCount(0);
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(alert).toContainText('Confira os campos');
+});
+
+test('coordenação navega por entidades e abre cadastros com vínculo contextual', async ({
+  page,
+}) => {
+  await login(page, 'coordinator');
+  await page.goto('/coordenacao/cursos');
+  const navigation = page.getByRole('navigation', { name: 'Coordenação pedagógica' });
+  for (const tab of ['Cursos', 'Módulos', 'Lições', 'Professores', 'Coordenação pedagógica']) {
+    await navigation.getByRole('link', { name: tab, exact: true }).click();
+    await expect(navigation.getByRole('link', { name: tab, exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  }
+  await navigation.getByRole('link', { name: 'Cursos', exact: true }).click();
+  await page.getByRole('link', { name: 'Novo módulo' }).first().click();
+  await expect(page.locator('select[name="cursoId"]')).toHaveValue(/.+/);
+  await expect(page.getByLabel('Tipo de cadastro')).toHaveCount(0);
+});
+
+test('cadastros da coordenação confirmam o cancelamento e preservam os dados', async ({ page }) => {
+  await login(page, 'coordinator');
+  for (const path of ['cursos', 'modulos', 'licoes', 'professores', 'equipe']) {
+    await page.goto(`/coordenacao/${path}/novo`);
+    const name = page.getByPlaceholder(
+      path === 'cursos' ? 'Nome do curso' : 'Informe o nome ou título',
+    );
+    await name.fill('Rascunho');
+    const cancel = page.getByRole('link', { name: 'Cancelar', exact: true });
+    const submit = page.getByRole('button', {
+      name: path === 'cursos' ? 'Salvar e continuar' : 'Cadastrar',
+      exact: true,
+    });
+    const cancelBox = await cancel.boundingBox();
+    const submitBox = await submit.boundingBox();
+    expect(cancelBox!.x).toBeLessThan(submitBox!.x);
+    await cancel.click();
+    const dialog = page.getByRole('alertdialog', { name: 'Alterações não salvas' });
+    await dialog.getByRole('button', { name: 'Continuar editando' }).click();
+    await expect(name).toHaveValue('Rascunho');
+    await cancel.click();
+    await dialog.getByRole('button', { name: 'Sair sem salvar' }).click();
+    await expect(page).toHaveURL(new RegExp(`/coordenacao/${path}$`));
+  }
+});
+
+test('cadastro de curso percorre etapas e salva módulos e lições', async ({ page }) => {
+  await login(page, 'coordinator');
+  await page.goto('/coordenacao/cursos/novo');
+  await page.getByRole('button', { name: 'Salvar e continuar' }).click();
+  await expect(page.getByRole('alert')).toContainText('Confira os dados obrigatórios');
+  await page.getByPlaceholder('Nome do curso').fill('Curso por etapas');
+  await page.getByLabel('Área').selectOption('Tecnologia');
+  await page.getByLabel('Carga horária total').fill('40');
+  await page.getByRole('button', { name: 'Salvar e continuar' }).click();
+  await expect(page.getByRole('heading', { name: 'Módulos' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Módulos' })).toBeVisible();
+  await page.getByLabel('Nome do módulo').fill('Módulo inicial');
+  await page.getByLabel('Número').fill('1');
+  await page.getByRole('button', { name: 'Adicionar módulo' }).click();
+  await expect(page.getByText('Módulo cadastrado.')).toBeVisible();
+  await page.getByRole('button', { name: 'Próxima etapa' }).click();
+  await page.getByLabel('Título da lição').fill('Conteúdo inicial');
+  await page.getByLabel('Número').fill('1');
+  await page.getByRole('button', { name: 'Adicionar lição' }).click();
+  await expect(page.getByText('Lição cadastrada.')).toBeVisible();
+  await expect(page.getByText('Conteúdo inicial')).toBeVisible();
+  await page.getByRole('button', { name: 'Concluir' }).click();
+  await expect(page).toHaveURL(/\/coordenacao\/cursos$/);
+  await page.getByLabel('Buscar cursos').fill('Curso por etapas');
+  await expect(page.getByText('Curso por etapas', { exact: true })).toBeVisible();
 });
 
 test('turmas fixadas e vínculos de alunos persistem e atualizam as listas', async ({ page }) => {
@@ -333,7 +423,7 @@ test('coordenação cadastra curso e professor e persiste vínculos', async ({ p
   await page.getByRole('button', { name: 'Cadastrar' }).click();
   await expect(page.getByRole('alert')).toContainText('Confira os campos obrigatórios');
   await page.getByPlaceholder('Informe o nome ou título').fill('Curso de Auditoria');
-  await page.getByPlaceholder('Ex.: Educação').fill('Tecnologia');
+  await page.getByRole('combobox', { name: 'Área' }).selectOption('Tecnologia');
   await page.getByPlaceholder('Ex.: 40').fill('40');
   await page.getByRole('button', { name: 'Cadastrar' }).click();
   await expect(page.getByText('Cadastro salvo.')).toBeVisible();
@@ -348,11 +438,10 @@ test('coordenação cadastra curso e professor e persiste vínculos', async ({ p
   await page.getByLabel('Número').fill('1');
   await page.getByRole('button', { name: 'Cadastrar', exact: true }).click();
   await expect(page.getByText('Cadastro salvo.')).toBeVisible();
-  await page.getByRole('link', { name: 'Catálogo', exact: true }).click();
-  await page.getByText('Curso de Auditoria', { exact: true }).click();
-  await expect(page.getByText('Tecnologia · 40 h')).toBeVisible();
+  await page.getByRole('link', { name: 'Lições', exact: true }).click();
+  await page.getByLabel('Buscar lições').fill('Conteúdo Auditoria');
   await expect(page.getByText('Conteúdo Auditoria')).toBeVisible();
-  await page.getByRole('link', { name: 'Cadastros', exact: true }).click();
+  await page.goto('/coordenacao/cadastros');
   await page.getByLabel('Tipo de cadastro').selectOption('professor');
   await page.getByPlaceholder('Informe o nome ou título').fill('Professor Auditoria');
   await page.getByLabel('CPF').fill('12345678909');
@@ -360,9 +449,15 @@ test('coordenação cadastra curso e professor e persiste vínculos', async ({ p
   await page.getByLabel('Telefone').fill('34999999999');
   await page.getByRole('button', { name: 'Cadastrar' }).click();
   await expect(page.getByText('Cadastro salvo.')).toBeVisible();
-  await page.getByRole('link', { name: 'Vínculos', exact: true }).click();
+  await page.goto('/coordenacao/vinculos');
+  await page.getByLabel('Buscar turma').fill('Interação');
   await page.getByRole('combobox', { name: 'Turma', exact: true }).selectOption('ihc-2026-1');
+  await page.getByLabel('Buscar professor').fill('Professor Auditoria');
   await page.getByText('Professor Auditoria', { exact: true }).click();
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  const changes = page.getByRole('alertdialog', { name: 'Alterações não salvas' });
+  await changes.getByRole('button', { name: 'Continuar editando' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Professor Auditoria' })).toBeChecked();
   await page.getByRole('button', { name: 'Salvar vínculos' }).click();
   await expect(page.getByText('Vínculos salvos.')).toBeVisible();
   await page.reload();
@@ -657,12 +752,12 @@ test('o cadastro distingue erros de campo, aceita mensagens longas e limpa o avi
   const identifier = 'Curso' + 'X'.repeat(130);
   await name.fill(identifier);
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await page.getByPlaceholder('Ex.: Educação').fill('Educação');
+  await page.getByRole('combobox', { name: 'Área' }).selectOption('Educação');
   await page.getByPlaceholder('Ex.: 40').fill('40');
   await page.getByRole('button', { name: 'Cadastrar' }).click();
   await expect(page.getByText('Cadastro salvo.')).toBeVisible();
   await name.fill(identifier);
-  await page.getByPlaceholder('Ex.: Educação').fill('Educação');
+  await page.getByRole('combobox', { name: 'Área' }).selectOption('Educação');
   await page.getByPlaceholder('Ex.: 40').fill('-1');
   await page.getByRole('button', { name: 'Cadastrar' }).click();
   const alert = page.getByRole('alert');

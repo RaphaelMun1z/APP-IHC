@@ -74,7 +74,7 @@
         (sizeChange)="studentPaging.resize($event)"
       />
     </section>
-    <app-feedback [message]="message()" [error]="true" />
-    <app-feedback [message]="notice()" />
+    <app-feedback [message]="message()" [error]="true" (dismissed)="message.set('')" />
+    <app-feedback [message]="notice()" (dismissed)="notice.set('')" />
   }
 </main>

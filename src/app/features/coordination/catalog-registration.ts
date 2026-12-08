@@ -3,12 +3,14 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   Injector,
   signal,
   viewChild,
 } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CatalogStore } from '../../academic/catalog.store';
 import type { CatalogRegistration as Registration } from '../../core/api/contracts';
 import { RequestState } from '../../core/api/request-state';
@@ -22,18 +24,39 @@ import { ClassesStore } from '../classes/classes.store';
 
 @Component({
   selector: 'app-catalog-registration',
-  imports: [InputMask, Action, Feedback, FieldError, FormsModule],
+  imports: [InputMask, Action, Feedback, FieldError, FormsModule, RouterLink],
   templateUrl: './catalog-registration.html',
   styleUrl: './coordination-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CatalogRegistration implements UnsavedChanges {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  readonly contextual = !!this.route.snapshot.data['kind'];
+  readonly backLink = this.contextual
+    ? `/coordenacao/${this.route.snapshot.url[0]?.path ?? 'cursos'}`
+    : '/coordenacao/cursos';
   private readonly injector = inject(Injector);
   private readonly form = viewChild(NgForm);
   private readonly catalogStore = inject(CatalogStore);
   readonly requests = inject(RequestState);
   readonly classes = inject(ClassesStore);
   readonly catalog = this.catalogStore.catalog;
+  readonly areas = computed(() =>
+    [
+      ...new Set([
+        'Tecnologia',
+        'Gestão',
+        'Educação',
+        'Saúde',
+        'Ciências humanas',
+        'Ciências exatas',
+        ...this.catalog()
+          .cursos.map((course) => course.area?.trim())
+          .filter((area): area is string => !!area),
+      ]),
+    ].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+  );
   readonly catalogMessage = signal('');
   readonly catalogError = signal(false);
   readonly isInteger = Number.isInteger;
@@ -42,9 +65,9 @@ export class CatalogRegistration implements UnsavedChanges {
     courseId: string;
     moduleId: string;
   } | null>(null);
-  kind: Registration['tipo'] = 'curso';
-  courseId = '';
-  moduleId = '';
+  kind: Registration['tipo'] = this.route.snapshot.data['kind'] ?? 'curso';
+  courseId = this.route.snapshot.queryParamMap.get('curso') ?? '';
+  moduleId = this.route.snapshot.queryParamMap.get('modulo') ?? '';
   name = '';
   area = '';
   cpf = '';
@@ -88,6 +111,10 @@ export class CatalogRegistration implements UnsavedChanges {
   hasUnsavedChanges(): boolean {
     return this.form()?.dirty === true;
   }
+  changeCourse(courseId: string): void {
+    if (courseId !== this.courseId) this.moduleId = '';
+    this.courseId = courseId;
+  }
   saveChanges(): Promise<boolean> {
     const form = this.form();
     return form ? this.register(form) : Promise.resolve(false);
@@ -95,6 +122,18 @@ export class CatalogRegistration implements UnsavedChanges {
   continueRegistration(): void {
     const next = this.nextRegistration();
     if (!next) return;
+    if (this.contextual) {
+      void this.router.navigate(
+        ['/coordenacao', next.kind === 'modulo' ? 'modulos' : 'licoes', 'novo'],
+        {
+          queryParams: {
+            curso: next.courseId,
+            ...(next.moduleId ? { modulo: next.moduleId } : {}),
+          },
+        },
+      );
+      return;
+    }
     this.kind = next.kind;
     this.courseId = next.courseId;
     this.moduleId = next.moduleId;

@@ -9,7 +9,7 @@
         </div>
       </header>
 
-      <app-feedback [message]="feedback()?.message ?? ''" [error]="feedback()?.error ?? false" />
+      <app-feedback [message]="feedback()?.message ?? ''" [error]="feedback()?.error ?? false" (dismissed)="feedback.set(null)" />
 
       @if (editing()) {
         <form

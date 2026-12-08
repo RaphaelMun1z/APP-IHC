@@ -129,7 +129,16 @@ export class PageNavigation {
       add(title, '/' + root);
       if (root === 'coordenacao' && segments[1]) {
         parent = '/coordenacao';
-        title = segments[1] === 'cadastros' ? 'Cadastros pedagógicos' : 'Professores por turma';
+        const labels: Record<string, string> = {
+          cursos: 'Cursos',
+          modulos: 'Módulos',
+          licoes: 'Lições',
+          professores: 'Professores',
+          equipe: 'Coordenação pedagógica',
+          cadastros: 'Cadastros pedagógicos',
+          vinculos: 'Professores por turma',
+        };
+        title = labels[segments[1]] ?? 'Coordenação pedagógica';
         add(title, this.url());
       }
     } else if (root === 'perfil') {

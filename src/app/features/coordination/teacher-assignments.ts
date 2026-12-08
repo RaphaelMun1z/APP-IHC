@@ -25,6 +25,16 @@ export class TeacherAssignments implements UnsavedChanges {
   readonly classes = inject(ClassesStore);
   readonly catalog = inject(CatalogStore).catalog;
   readonly classId = signal('');
+  readonly classSearch = signal('');
+  readonly visibleClasses = computed(() => {
+    const query = this.classSearch().trim().toLocaleLowerCase('pt-BR');
+    return this.classes
+      .accessible()
+      .filter(
+        (group) =>
+          group.id === this.classId() || group.nome.toLocaleLowerCase('pt-BR').includes(query),
+      );
+  });
   readonly group = computed(() => this.classes.get(this.classId()));
   readonly selected = signal<readonly string[]>([]);
   readonly teacherSearch = signal('');
@@ -58,6 +68,10 @@ export class TeacherAssignments implements UnsavedChanges {
   }
   saveChanges(): Promise<boolean> {
     return this.saveTeachers();
+  }
+  async cancelChanges(): Promise<void> {
+    if (this.requests.saving() || !(await confirmUnsavedChanges(this, this.dialog))) return;
+    this.selectClass(this.classId());
   }
   async changeClass(event: Event): Promise<void> {
     const select = event.target as HTMLSelectElement;

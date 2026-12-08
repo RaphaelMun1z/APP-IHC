@@ -1,9 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  untracked,
+} from '@angular/core';
+import { FeedbackNotifications } from './feedback-notifications';
 @Component({
   selector: 'app-feedback',
-  host: { '[hidden]': '!messages().length' },
+  host: { '[hidden]': '!inline() || !messages().length' },
   template: `
-    @if (messages().length) {
+    @if (inline() && messages().length) {
       <div
         class="feedback"
         [class.is-error]="error()"
@@ -37,8 +48,26 @@ export class Feedback {
   readonly message = input<string | readonly string[]>('');
   readonly title = input('');
   readonly error = input(false);
+  readonly inline = input(false);
+  readonly dismissed = output<void>();
   readonly messages = computed(() => {
     const message = this.message();
     return (typeof message === 'string' ? [message] : message).filter((text) => text.trim());
   });
+  private readonly notifications = inject(FeedbackNotifications);
+  constructor() {
+    effect(() => {
+      const messages = this.messages();
+      if (this.inline() || !messages.length) {
+        untracked(() => this.notifications.dismiss(this));
+        return;
+      }
+      const title = this.title();
+      const error = this.error();
+      untracked(() => this.notifications.show({ owner: this, title, error, messages, onDismiss: () => this.dismissed.emit() }));
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (this.error()) this.notifications.dismiss(this);
+    });
+  }
 }
