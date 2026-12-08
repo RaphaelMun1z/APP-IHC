@@ -89,7 +89,7 @@
                   {{
                     item.registro[student.id] === 'presente'
                       ? 'Presente'
-                      : item.registro[student.id] === 'falta'
+                      : item.registro[student.id] === 'falta' || !!item.registro[student.id]
                         ? 'Falta'
                         : 'Sem registro'
                   }}

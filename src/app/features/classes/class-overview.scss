@@ -1,0 +1,65 @@
+@use '../../../styles/breakpoints' as sizes;
+
+.class-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  width: 100%;
+  align-items: stretch;
+}
+
+@media (max-width: sizes.$sidebar) {
+  .class-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.class-overview article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  align-content: start;
+  gap: var(--space-2);
+  height: auto;
+}
+
+.overview-facts {
+  grid-column: 1 / -1;
+}
+
+.class-overview article:first-child {
+  grid-column: 1 / -1;
+}
+
+.overview-facts > div {
+  display: grid;
+  grid-template-columns: minmax(9rem, 30%) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--color-divider);
+}
+
+.overview-facts dt {
+  color: var(--color-secondary-text);
+  font-size: var(--font-size-control);
+  font-weight: 600;
+}
+
+.overview-teachers {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.overview-teachers li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: sizes.$mobile) {
+  .overview-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+}

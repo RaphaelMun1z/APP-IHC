@@ -1,27 +1,37 @@
 <main class="app-login">
   <section class="app-login-story" aria-label="IPB">
-    <img src="./assets/login-photo.png" alt="" class="app-login-photo" fetchpriority="high" />
+    <img src="./assets/login-photo.webp" alt="" class="app-login-photo" fetchpriority="high" />
     <img src="./assets/ipb_logo.png" alt="IPB" class="app-login-logo" />
   </section>
   <section class="app-login-form" aria-labelledby="login-title">
     <div class="app-login-content">
       <header class="app-login-heading">
         <h1 id="login-title">Bem-vindo ao IPB</h1>
+        <p role="status">{{ loadingMessage() }}</p>
       </header>
-      <form id="login-form" [formGroup]="form" (ngSubmit)="submit()" (input)="message.set('')">
+      <form
+        id="login-form"
+        autocomplete="off"
+        [formGroup]="form"
+        [attr.aria-busy]="busy()"
+        (ngSubmit)="submit()"
+        (input)="message.set('')"
+      >
         @let usernameMissing = showRequiredErrors() && form.controls.username.invalid;
         @let passwordMissing = showRequiredErrors() && form.controls.password.invalid;
         <div class="app-login-field">
-          <label for="usuario">Usuário <span class="required-mark" aria-hidden="true">*</span></label>
+          <label for="usuario"
+            >Usuário <span class="required-mark" aria-hidden="true">*</span></label
+          >
           <input
             id="usuario"
             formControlName="username"
             name="usuario"
-            autocomplete="username"
             autocapitalize="none"
             spellcheck="false"
             placeholder="Seu usuário"
             required
+            [readOnly]="busy()"
             [attr.aria-invalid]="usernameMissing"
             [attr.aria-describedby]="usernameMissing ? 'username-error' : null"
           />
@@ -38,9 +48,9 @@
             formControlName="password"
             name="senha"
             type="password"
-            autocomplete="current-password"
             placeholder="Sua senha"
             required
+            [readOnly]="busy()"
             [attr.aria-invalid]="passwordMissing"
             [attr.aria-describedby]="passwordMissing ? 'password-error' : null"
           />
@@ -50,48 +60,69 @@
             }}</small>
           }
         </div>
-        @if (usernameMissing || passwordMissing) {
-          <p class="required-note" role="alert">* Campos obrigatórios</p>
-        }
+        <app-feedback [message]="message()" [error]="true" />
+        <button
+          type="submit"
+          class="app-login-submit"
+          [disabled]="busy()"
+          [attr.aria-label]="submitting() ? 'Entrando' : null"
+        >
+          @if (submitting()) {
+            <span class="login-spinner" aria-hidden="true"></span>
+          } @else {
+            Entrar
+          }
+        </button>
         <button
           id="forgot-password"
-          (click)="showHelp('forgot')"
+          [disabled]="busy()"
+          (click)="help.set('forgot')"
           type="button"
           class="app-login-link app-login-forgot"
         >
           Esqueceu a senha?
         </button>
-        <label class="app-login-remember" for="remember-login">
-          <span>Lembrar meu usuário</span>
-          <input
-            id="remember-login"
-            formControlName="remember"
-            (change)="rememberChanged()"
-            name="remember"
-            type="checkbox"
-            role="switch"
-            checked
-          />
-          <span class="app-login-switch" aria-hidden="true"></span>
-        </label>
-        <app-feedback [message]="message()" [error]="true" />
-        <button type="submit" class="app-login-submit">Entrar</button>
       </form>
       <div class="app-login-divider"><span>OU</span></div>
-      <button id="ufu-login" (click)="showHelp('ufu')" type="button" class="app-login-ufu">
+      <button
+        id="ufu-login"
+        [disabled]="busy()"
+        (click)="help.set('ufu')"
+        type="button"
+        class="app-login-ufu"
+      >
         <img src="./assets/ufu_logo.ico" alt="" width="24" height="24" />
         <span>Acessar com conta UFU</span>
       </button>
     </div>
   </section>
 </main>
+@let activeHelp = help();
 <app-modal
-  [title]="help()?.title ?? ''"
-  [open]="help() !== null"
+  [title]="activeHelp === 'ufu' ? 'Acessar com conta UFU' : 'Esqueceu a senha?'"
+  [open]="activeHelp !== null"
   [compact]="true"
+  descriptionId="login-help-description"
   (closed)="help.set(null)"
-  ><p>{{ help()?.description }}</p>
-  <button type="button" class="app-login-submit" (click)="help.set(null)">
-    Voltar ao login
-  </button></app-modal
 >
+  <p id="login-help-description">
+    {{
+      activeHelp === 'ufu'
+        ? 'Formulário demonstrativo com dados de exemplo.'
+        : 'A recuperação de senha ainda não está disponível.'
+    }}
+  </p>
+  @if (activeHelp === 'ufu') {
+    <div class="app-login-example">
+      <div class="app-login-field">
+        <label for="ufu-example-email">E-mail institucional</label>
+        <input id="ufu-example-email" type="email" value="usuario@ufu.br" readonly />
+      </div>
+      <div class="app-login-field">
+        <label for="ufu-example-password">Senha</label>
+        <input id="ufu-example-password" type="password" value="exemplo" readonly />
+      </div>
+    </div>
+  }
+  <button type="button" class="app-login-submit" (click)="help.set(null)">Voltar ao login</button>
+</app-modal>

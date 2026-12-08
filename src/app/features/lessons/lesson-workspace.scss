@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as sizes;
+
 :host {
   display: flex;
   flex: 1;
@@ -31,7 +33,7 @@
   font-size: var(--font-size-help);
   font-weight: 500;
 }
-@media (max-width: 64rem) {
+@media (max-width: sizes.$notebook) {
   .lesson-navigation {
     flex-wrap: wrap;
     padding-right: 0.875rem;
@@ -41,13 +43,13 @@
   }
 }
 
-@media (max-width: 64rem), (pointer: coarse) {
+@media (max-width: sizes.$notebook), (pointer: coarse) {
   .lesson-edit-button {
     min-height: var(--control-height);
   }
 }
 
-@media (max-width: 36rem) {
+@media (max-width: sizes.$mobile) {
   .lesson-edit-button {
     width: 100%;
   }

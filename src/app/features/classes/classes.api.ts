@@ -9,7 +9,7 @@ import type {
   PinsDto,
   StudentRequest,
 } from '../../core/api/contracts';
-import type { Student } from '../../core/models/domain';
+import type { Student } from '../../domain/models';
 
 @Injectable({ providedIn: 'root' })
 export class ClassesApi {
@@ -39,7 +39,7 @@ export class ClassesApi {
       body,
     );
   }
-  renameStudent(id: string, studentId: string, body: StudentRequest) {
+  updateStudent(id: string, studentId: string, body: StudentRequest) {
     return this.http.patch<Student>(
       `${this.base}/${encodeURIComponent(id)}/alunos/${encodeURIComponent(studentId)}`,
       body,
@@ -51,6 +51,8 @@ export class ClassesApi {
     );
   }
   assignTeachers(id: string, professorIds: readonly string[]) {
-    return this.http.put<ClassDto>(`${this.base}/${encodeURIComponent(id)}/professores`, { professorIds });
+    return this.http.put<ClassDto>(`${this.base}/${encodeURIComponent(id)}/professores`, {
+      professorIds,
+    });
   }
 }

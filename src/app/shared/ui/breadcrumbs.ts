@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { BreadcrumbItem } from '../../core/navigation/page-navigation';
+import type { BreadcrumbItem } from '../../layouts/page-navigation';
 
 @Component({
   selector: 'app-breadcrumbs',

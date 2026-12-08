@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { PageHeader } from './page-header';
+import { PageHeader } from '../../layouts/page-header';
 import { RouterLink } from '@angular/router';
 @Component({
   selector: 'app-not-found',

@@ -6,14 +6,15 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ClassesStore } from '../classes/classes.store';
 import { LessonsStore } from './lessons.store';
-import type { LessonType } from '../../core/models/domain';
-import { lessonTypes } from '../../core/models/domain';
-import { classMeetings, lessonDateIssue } from '../../core/data/academic-records';
+import type { LessonType } from '../../domain/models';
+import { lessonTypes } from '../../domain/models';
+import { classMeetings, lessonDateIssue } from '../../domain/academic-records';
 import type { UnsavedChanges } from '../../core/navigation/unsaved-changes';
 import { Feedback } from '../../shared/ui/feedback';
-import { errorMessage, toggleValue } from '../../shared/utils/errors';
+import { errorMessage } from '../../shared/utils/errors';
+import { toggleValue } from '../../shared/utils/collections';
 import { isDate, localDate, weekdays } from '../../shared/utils/dates';
-import { safeReturn } from '../../core/auth/auth.guards';
+import { safeReturn } from '../../core/navigation/return-url';
 import { restoreOnReload } from '../../core/navigation/form-draft';
 import { FieldError } from '../../shared/ui/field-error';
 import { RequestState } from '../../core/api/request-state';
@@ -33,11 +34,13 @@ export class LessonEditor implements UnsavedChanges {
   private readonly router = inject(Router);
   private readonly requestedDate = this.route.snapshot.queryParamMap.get('data');
   private readonly initialId = contextParam(this.route.snapshot, 'id');
-  private readonly existing = this.lessons.records().find((lesson) => lesson.id === this.initialId);
+  private readonly existing = this.lessons.get(this.initialId ?? '');
   readonly fixedClass = this.route.snapshot.pathFromRoot.some((node) => node.paramMap.has('turma'));
   readonly contextClass = contextParam(this.route.snapshot, 'turma');
   readonly implicitClass = !!this.contextClass;
-  readonly availableClasses = computed(() => this.classes.active().filter(({ id }) => this.classes.canTeach(id)));
+  readonly availableClasses = computed(() =>
+    this.classes.active().filter(({ id }) => this.classes.canTeach(id)),
+  );
   readonly back = returnTo(
     this.route.snapshot,
     this.contextClass ? `/turmas/${this.contextClass}/aulas` : '/turmas',
@@ -49,7 +52,8 @@ export class LessonEditor implements UnsavedChanges {
         !this.classes.get(this.existing.turmaId)?.ativa ||
         !this.classes.canTeach(this.existing.turmaId) ||
         (!!this.contextClass && this.contextClass !== this.existing.turmaId))) ||
-    (!!this.contextClass && (!this.classes.get(this.contextClass)?.ativa || !this.classes.canTeach(this.contextClass)));
+    (!!this.contextClass &&
+      (!this.classes.get(this.contextClass)?.ativa || !this.classes.canTeach(this.contextClass)));
   readonly form = inject(FormBuilder).nonNullable.group({
     turmaId: [
       this.existing?.turmaId ??
@@ -75,7 +79,11 @@ export class LessonEditor implements UnsavedChanges {
   private readonly group = computed(() => this.classes.get(this.value().turmaId ?? ''));
   readonly meetingDays = computed(() => {
     const group = this.group();
-    return group ? classMeetings(group).map(({ dia }) => weekdays[dia]).join(', ') : '';
+    return group
+      ? classMeetings(group)
+          .map(({ dia }) => weekdays[dia])
+          .join(', ')
+      : '';
   });
   readonly dateError = computed(() => {
     const date = this.value().data;
@@ -100,9 +108,15 @@ export class LessonEditor implements UnsavedChanges {
   readonly saved = signal(false);
   constructor() {
     if (!this.existing) this.selectClass();
-    const draft = restoreOnReload(() => this.form.dirty ? {
-      values: this.form.getRawValue(), step: this.step(), furthest: this.furthestStep(),
-    } : null);
+    const draft = restoreOnReload(() =>
+      this.form.dirty
+        ? {
+            values: this.form.getRawValue(),
+            step: this.step(),
+            furthest: this.furthestStep(),
+          }
+        : null,
+    );
     if (draft) {
       this.form.patchValue(draft.values);
       this.form.markAsDirty();
@@ -112,7 +126,10 @@ export class LessonEditor implements UnsavedChanges {
     if (this.implicitClass && !this.existing) {
       const group = this.classes.get(this.contextClass!);
       const { turmaId, cursoId, moduloId } = this.form.getRawValue();
-      if (group && (turmaId !== group.id || cursoId !== group.cursoId || moduloId !== group.moduloId)) {
+      if (
+        group &&
+        (turmaId !== group.id || cursoId !== group.cursoId || moduloId !== group.moduloId)
+      ) {
         this.form.controls.turmaId.setValue(group.id);
         this.selectClass();
         this.step.set(0);
@@ -184,6 +201,7 @@ export class LessonEditor implements UnsavedChanges {
   }
   async saveChanges(navigateAfterSave = false): Promise<boolean> {
     if (this.requests.saving()) return false;
+    this.message.set('');
     const dateError = this.dateError();
     if (this.form.invalid || dateError) {
       this.form.markAllAsTouched();

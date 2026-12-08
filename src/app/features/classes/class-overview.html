@@ -1,0 +1,71 @@
+<main class="app-page context-panel surface content-scroll">
+  @if (group(); as group) {
+    <section class="class-overview" aria-label="Informações da turma">
+      <article appOverviewCard icon="menu_book" heading="Dados da turma">
+        <dl class="overview-facts">
+          <div>
+            <dt>Curso</dt>
+            <dd>{{ classes.course(group.cursoId)?.nome ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Módulo</dt>
+            <dd>{{ classes.module(group.cursoId, group.moduloId)?.nome ?? 'Não definido' }}</dd>
+          </div>
+          <div>
+            <dt>Faixa etária</dt>
+            <dd>{{ group.faixaEtaria || 'Não informada' }}</dd>
+          </div>
+          <div>
+            <dt>Modalidade</dt>
+            <dd>{{ group.modalidade || 'Não informada' }}</dd>
+          </div>
+          <div>
+            <dt>Situação</dt>
+            <dd>
+              <app-badge [tone]="group.ativa ? 'success' : 'neutral'">{{
+                group.ativa ? 'Ativa' : 'Arquivada'
+              }}</app-badge>
+            </dd>
+          </div>
+        </dl>
+      </article>
+      <article appOverviewCard icon="schedule" heading="Horários">
+        <dl class="overview-facts">
+          @for (meeting of meetings(); track meeting.dia) {
+            <div>
+              <dt>{{ weekdays[meeting.dia] ?? '—' }}</dt>
+              <dd>{{ meeting.inicio }} às {{ meeting.fim }}</dd>
+            </div>
+          } @empty {
+            <div>
+              <dt>Horários</dt>
+              <dd>Não informados</dd>
+            </div>
+          }
+        </dl>
+      </article>
+      <article appOverviewCard icon="groups" heading="Professores e alunos">
+        <dl class="overview-facts">
+          <div>
+            <dt>Professores vinculados</dt>
+            <dd>
+              @if (teachers().length) {
+                <ul class="overview-teachers">
+                  @for (teacher of teachers(); track teacher.id) {
+                    <li><app-person-avatar [name]="teacher.nome" />{{ teacher.nome }}</li>
+                  }
+                </ul>
+              } @else {
+                Nenhum professor vinculado
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Alunos matriculados</dt>
+            <dd>{{ group.alunoIds.length }}</dd>
+          </div>
+        </dl>
+      </article>
+    </section>
+  }
+</main>

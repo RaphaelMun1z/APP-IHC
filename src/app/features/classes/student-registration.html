@@ -13,7 +13,13 @@
         <a [routerLink]="backLink">Voltar à turma</a>
       </p>
     } @else {
-      <form class="registro-form form-wizard" [formGroup]="form" (ngSubmit)="saveChanges(true)">
+      <form
+        class="registro-form form-wizard"
+        [formGroup]="form"
+        (ngSubmit)="saveChanges(true)"
+        (input)="message.set('')"
+        (change)="message.set('')"
+      >
         <div class="form-wizard-layout single-step">
           <div class="form-wizard-content" [attr.inert]="requests.saving() ? '' : null">
             <section class="form-wizard-panel">
@@ -51,39 +57,93 @@
                       <h3 class="form-section-heading">Filiação</h3>
                     }
                     @if (field.key === 'cep') {
-                    <div class="registro-field student-cep">
-                      <label for="student-cep">CEP</label>
-                      <div class="cep-search">
-                        <input id="student-cep" formControlName="cep" appInputMask="cep" inputmode="numeric" placeholder="00000-000" (input)="cepMessage.set('')" aria-describedby="cep-message" [attr.aria-invalid]="form.controls.details.controls['cep'].touched && form.controls.details.controls['cep'].invalid" />
-                        <button appAction="search" type="button" (click)="searchCep()" [disabled]="searchingCep()" [attr.aria-label]="searchingCep() ? 'Buscando endereço' : 'Buscar endereço pelo CEP'" title="Buscar endereço pelo CEP"></button>
+                      <div class="registro-field student-cep">
+                        <label for="student-cep">CEP</label>
+                        <div class="cep-search">
+                          <input
+                            id="student-cep"
+                            formControlName="cep"
+                            appInputMask="cep"
+                            inputmode="numeric"
+                            placeholder="00000-000"
+                            (input)="cepMessage.set('')"
+                            aria-describedby="cep-message"
+                            [attr.aria-invalid]="
+                              form.controls.details.controls['cep'].touched &&
+                              form.controls.details.controls['cep'].invalid
+                            "
+                          />
+                          <button
+                            appAction="search"
+                            type="button"
+                            (click)="searchCep()"
+                            [disabled]="searchingCep()"
+                            [attr.aria-label]="
+                              searchingCep() ? 'Buscando endereço' : 'Buscar endereço pelo CEP'
+                            "
+                            title="Buscar endereço pelo CEP"
+                          ></button>
+                        </div>
+                        <small
+                          id="cep-message"
+                          role="status"
+                          [class.field-error]="
+                            form.controls.details.controls['cep'].touched &&
+                            form.controls.details.controls['cep'].invalid
+                          "
+                          >{{
+                            form.controls.details.controls['cep'].touched &&
+                            form.controls.details.controls['cep'].invalid
+                              ? 'Informe um CEP com 8 dígitos.'
+                              : cepMessage()
+                          }}</small
+                        >
                       </div>
-                      <small id="cep-message" role="status" [class.field-error]="form.controls.details.controls['cep'].touched && form.controls.details.controls['cep'].invalid">{{ form.controls.details.controls['cep'].touched && form.controls.details.controls['cep'].invalid ? 'Informe um CEP com 8 dígitos.' : cepMessage() }}</small>
-                    </div>
                     } @else {
-                    <label class="registro-field" [class.student-long]="field.key === 'email' || field.key === 'nomeMae' || field.key === 'nomePai'" [class.student-short]="field.key === 'numero' || field.key === 'uf'" [class.student-street]="field.key === 'logradouro'" [class.student-city]="field.key === 'cidade'">
-                      {{ field.label }}
-                      <input
-                        [formControlName]="field.key"
-                        [appInputMask]="field.mask"
-                        [placeholder]="field.placeholder"
-                        [attr.inputmode]="field.mask ? 'numeric' : null"
-                        [type]="
-                          field.key === 'dataNascimento'
-                            ? 'date'
-                            : field.key === 'email'
-                              ? 'email'
-                              : field.key === 'telefone'
-                                ? 'tel'
-                                : 'text'
+                      <label
+                        class="registro-field"
+                        [class.student-long]="
+                          field.key === 'email' ||
+                          field.key === 'nomeMae' ||
+                          field.key === 'nomePai'
                         "
-                        [attr.max]="field.key === 'dataNascimento' ? today : null"
-                        [attr.maxlength]="field.key === 'uf' ? 2 : 150"
-                        [attr.aria-invalid]="form.controls.details.controls[field.key].touched && form.controls.details.controls[field.key].invalid"
-                      />
-                      @if (form.controls.details.controls[field.key].touched && form.controls.details.controls[field.key].invalid) {
-                        <small class="field-error">{{ field.key === 'cpf' ? 'Informe um CPF com 11 dígitos.' : (form.controls.details.controls[field.key].errors | fieldError) }}</small>
-                      }
-                    </label>
+                        [class.student-short]="field.key === 'numero' || field.key === 'uf'"
+                        [class.student-street]="field.key === 'logradouro'"
+                        [class.student-city]="field.key === 'cidade'"
+                      >
+                        {{ field.label }}
+                        <input
+                          [formControlName]="field.key"
+                          [appInputMask]="field.mask"
+                          [placeholder]="field.placeholder"
+                          [attr.inputmode]="field.mask ? 'numeric' : null"
+                          [type]="
+                            field.key === 'dataNascimento'
+                              ? 'date'
+                              : field.key === 'email'
+                                ? 'email'
+                                : field.key === 'telefone'
+                                  ? 'tel'
+                                  : 'text'
+                          "
+                          [attr.max]="field.key === 'dataNascimento' ? today : null"
+                          [attr.maxlength]="field.key === 'uf' ? 2 : 150"
+                          [attr.aria-invalid]="
+                            form.controls.details.controls[field.key].touched &&
+                            form.controls.details.controls[field.key].invalid
+                          "
+                        />
+                        @if (
+                          form.controls.details.controls[field.key].touched &&
+                          form.controls.details.controls[field.key].invalid
+                        ) {
+                          <small class="field-error">{{
+                            field.key === 'cpf'
+                              ? 'Informe um CPF com 11 dígitos.'
+                              : (form.controls.details.controls[field.key].errors | fieldError)
+                          }}</small>
+                        }
+                      </label>
                     }
                   }
                 </div>
@@ -96,6 +156,9 @@
             />
             <p class="required-note">* Campos obrigatórios</p>
             <nav class="form-wizard-actions" aria-label="Ações do formulário">
+              <a appAction="close" class="app-button form-action danger" [routerLink]="backLink"
+                >Cancelar</a
+              >
               <button
                 appAction="save"
                 class="app-button form-action primary"
@@ -104,7 +167,6 @@
               >
                 Salvar aluno
               </button>
-              <a appAction="close" class="app-button form-action danger" [routerLink]="backLink">Cancelar</a>
             </nav>
           </div>
         </div>

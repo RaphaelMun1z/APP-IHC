@@ -22,7 +22,9 @@
           <strong>{{ formatDuration(totalMinutes()) }}</strong>
         </p>
       </header>
-      <p class="duration-note">As horas contam no mês da data da aula assim que a chamada é salva.</p>
+      <p class="duration-note">
+        As horas contam no mês da data da aula assim que a chamada é salva.
+      </p>
       @if (!isProfessor() && teachersInPeriod().length) {
         <label class="field teacher-filter">
           <span id="monthly-teacher-label">Professor</span>

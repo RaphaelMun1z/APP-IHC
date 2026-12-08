@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import type { Session } from '../models/domain';
+import type { Session } from '../../domain/models';
 
 @Injectable({ providedIn: 'root' })
 export class SessionState {

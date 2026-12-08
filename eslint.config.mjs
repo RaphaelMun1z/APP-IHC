@@ -4,11 +4,7 @@ import angular from 'angular-eslint';
 
 export default tseslint.config(
   {
-    ignores: [
-      'dist/**',
-      '.angular/**',
-      'node_modules/**',
-    ],
+    ignores: ['dist/**', '.angular/**', 'node_modules/**'],
   },
   {
     files: ['**/*.ts'],

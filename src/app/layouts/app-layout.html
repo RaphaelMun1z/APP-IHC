@@ -1,4 +1,8 @@
-<a class="skip-link" href="#page-content" [attr.inert]="menuOpen() ? '' : null"
+<a
+  class="skip-link"
+  href="#page-content"
+  [attr.inert]="menuOpen() ? '' : null"
+  (click)="skipToContent($event)"
   >Pular para o conteúdo</a
 >
 <aside class="turmas-topbar" aria-label="Navegação principal">
@@ -107,9 +111,17 @@
 </aside>
 <div #pageContent id="page-content" tabindex="-1" [attr.inert]="menuOpen() ? '' : null">
   <app-page-header />
-  <div class="page-view">
+  @if (storageMessages().length || message()) {
+    <div class="workspace-alerts">
+      @for (message of storageMessages(); track message) {
+        <app-feedback [message]="message" [error]="true" />
+      }
+      <app-feedback [message]="message()" [error]="true" />
+    </div>
+  }
+  <div class="page-view" [attr.aria-busy]="requests.pending() > 0">
     @if (data.ready()) {
-      <router-outlet (activate)="animatePage()" />
+      <router-outlet appRouteMotion />
     } @else {
       <main class="app-page surface content-scroll">
         <app-feedback [message]="data.error() || auth.error()" [error]="true" />
@@ -131,12 +143,9 @@
     }
   </div>
 </div>
-@if (storageMessages().length || message()) {
-  <div class="storage-errors">
-    @for (message of storageMessages(); track message) {
-      <app-feedback [message]="message" [error]="true" />
-    }
-    <app-feedback [message]="message()" [error]="true" />
+<app-confirm-dialog />
+@if (requests.pending() > 0) {
+  <div class="api-progress" role="status">
+    {{ requests.saving() ? 'Salvando…' : 'Carregando…' }}
   </div>
 }
-<app-confirm-dialog />

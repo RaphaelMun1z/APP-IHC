@@ -1,5 +1,5 @@
 import type { ActivatedRouteSnapshot, Router } from '@angular/router';
-import { safeReturn } from '../auth/auth.guards';
+import { internalReturn } from './return-url';
 
 export function navigationUrl(router: Router): string {
   const navigation = router.currentNavigation();
@@ -9,21 +9,16 @@ export function navigationUrl(router: Router): string {
 }
 
 /** Recover the originating class list even from a record/editor return chain. */
-function findClassListReturn(raw: string | null, router: Router): string {
+export function classListReturn(raw: string | null, router: Router): string {
   for (let depth = 0; raw && depth < 10; depth++) {
-    const safe = safeReturn(raw);
+    const safe = internalReturn(raw);
+    if (!safe) break;
     const tree = router.parseUrl(safe);
     const path = tree.root.children['primary']?.segments.map((segment) => segment.path).join('/');
     if (path === 'turmas') return safe;
     raw = tree.queryParamMap.get('retorno');
   }
   return '/turmas';
-}
-export function classListReturn(route: ActivatedRouteSnapshot, router: Router): string {
-  return findClassListReturn(route.queryParamMap.get('retorno'), router);
-}
-export function classListReturnFromUrl(url: string, router: Router): string {
-  return findClassListReturn(router.parseUrl(url).queryParamMap.get('retorno'), router);
 }
 
 /** Path identity wins over legacy query parameters. */
@@ -35,7 +30,5 @@ export function contextParam(route: ActivatedRouteSnapshot, key: string): string
   return route.queryParamMap.get(key);
 }
 export function returnTo(route: ActivatedRouteSnapshot, fallback: string): string {
-  const raw = route.queryParamMap.get('retorno');
-  const safe = safeReturn(raw);
-  return raw && (safe !== '/inicio' || raw === '/inicio') ? safe : fallback;
+  return internalReturn(route.queryParamMap.get('retorno')) ?? fallback;
 }

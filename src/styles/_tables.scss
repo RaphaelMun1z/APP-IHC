@@ -1,3 +1,5 @@
+@use 'breakpoints' as sizes;
+
 // Shared refinement bars and listings. Editing forms keep their existing sizing.
 app-filter-panel {
   display: block;
@@ -24,52 +26,7 @@ app-filter-panel {
   min-width: 0;
   flex: none;
 }
-.filter-search-box {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex: 0 1 28rem;
-  min-width: 8rem;
-  min-height: 2.25rem;
-  padding: 0 0.625rem;
-  border: 1px solid #dce2e9;
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-secondary-text);
-}
-.filter-search-box:focus-within {
-  border-color: #60a5fa;
-  outline: 2px solid #60a5fa;
-  outline-offset: 2px;
-}
-.filter-search-box > .material-symbols-outlined {
-  order: 2;
-  margin-left: auto;
-  font-size: 1.125rem;
-  color: var(--color-muted);
-  flex: none;
-}
-.filter-search-slot {
-  flex: 1;
-  min-width: 0;
-}
-.filter-search-label {
-  display: block;
-}
-.app-page .filter-shell .filter-search-slot input {
-  min-height: 2.125rem;
-  padding: 0.375rem 0;
-  border: 0;
-  background: transparent;
-  font-size: var(--font-size-help);
-  outline: 0;
-}
-.filter-search-slot input::placeholder {
-  color: var(--color-muted);
-  opacity: 1;
-}
-.app-page .filter-shell button,
-.app-page .filter-toolbar-actions .app-button {
+.app-page .filter-shell button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -88,12 +45,6 @@ app-filter-panel {
 .app-page .filter-shell button:hover {
   background: #f1f5f9;
   border-color: #94a3b8;
-}
-.app-page .filter-shell .filter-toggle[aria-expanded='true'],
-.app-page .filter-shell .filter-context[aria-expanded='true'] {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: var(--color-primary-hover);
 }
 .app-page .filter-shell .filter-toggle {
   flex: none;
@@ -144,23 +95,6 @@ app-filter-panel {
   background: #1e293b;
   border-color: transparent;
   color: var(--color-surface);
-}
-.filter-toolbar-actions {
-  margin-left: auto;
-}
-.turmas-page .filter-toolbar-actions {
-  margin-right: 0.5rem;
-}
-.filter-toolbar-actions:empty {
-  display: none;
-}
-.app-page .filter-toolbar-actions .app-button.primary {
-  border-color: #3b82f6;
-  background: var(--color-primary);
-  color: var(--color-surface);
-}
-.app-page .filter-toolbar-actions .app-button.primary:hover {
-  background: var(--color-primary-hover);
 }
 .filter-chip-row,
 .filter-chips {
@@ -331,7 +265,7 @@ app-list-header {
 .record-save-bar .primary {
   margin-inline-start: auto;
 }
-@media (min-height: 30rem) {
+@media (min-height: sizes.$landscape-height) {
   .data-panel > .record-save-bar {
     position: sticky;
     top: 0;
@@ -663,14 +597,7 @@ app-record-details.tabular .details-table {
 .app-page {
   gap: var(--space-3);
 }
-@media (max-width: 48rem) {
-  .filter-search-box {
-    flex: 1 1 8rem;
-    max-width: 28rem;
-  }
-  .filter-toolbar-actions .app-actions {
-    justify-content: flex-end;
-  }
+@media (max-width: sizes.$tablet) {
   .app-page .filter-shell .filter-clear {
     margin-left: auto;
   }
@@ -687,7 +614,7 @@ app-record-details.tabular .details-table {
     min-width: 0;
   }
 }
-@media (max-width: 48rem), (pointer: coarse) {
+@media (max-width: sizes.$tablet), (pointer: coarse) {
   .app-page .icon-button,
   .app-page app-pagination button,
   .table-scroll table :is(.attendance-mark, .eval-mark),

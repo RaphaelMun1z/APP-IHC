@@ -1,0 +1,289 @@
+<section class="form-wizard-panel">
+  <form
+    class="form-grid"
+    #cadastro="ngForm"
+    [attr.aria-busy]="requests.saving()"
+    (ngSubmit)="register(cadastro)"
+    (input)="catalogMessage.set('')"
+    (change)="catalogMessage.set('')"
+  >
+    <label class="field"
+      ><span>Tipo de cadastro <span class="required-mark" aria-hidden="true">*</span></span>
+      <select name="tipo" [(ngModel)]="kind" required>
+        <option value="curso">Curso</option>
+        <option value="modulo">Módulo</option>
+        <option value="licao">Lição</option>
+        <option value="professor">Professor</option>
+        <option value="coordenador">Coordenação pedagógica</option>
+      </select>
+    </label>
+    @if (kind === 'modulo' || kind === 'licao') {
+      <label class="field"
+        ><span id="catalog-curso-label"
+          >Curso <span class="required-mark" aria-hidden="true">*</span></span
+        >
+        <select
+          #cursoField="ngModel"
+          aria-labelledby="catalog-curso-label"
+          [attr.aria-invalid]="cursoField.touched && cursoField.invalid"
+          [attr.aria-describedby]="
+            cursoField.touched && cursoField.invalid ? 'catalog-curso-error' : null
+          "
+          name="cursoId"
+          [(ngModel)]="courseId"
+          (ngModelChange)="moduleId = ''"
+          required
+        >
+          <option value="">Selecione</option>
+          @for (course of catalog().cursos; track course.id) {
+            <option [value]="course.id">{{ course.nome }}</option>
+          }
+        </select>
+        @if (cursoField.touched && cursoField.invalid) {
+          <small id="catalog-curso-error" class="field-error">{{
+            cursoField.errors | fieldError
+          }}</small>
+        }
+      </label>
+    }
+    @if (kind === 'licao') {
+      <label class="field"
+        ><span id="catalog-modulo-label"
+          >Módulo <span class="required-mark" aria-hidden="true">*</span></span
+        >
+        <select
+          #moduloField="ngModel"
+          aria-labelledby="catalog-modulo-label"
+          [attr.aria-invalid]="moduloField.touched && moduloField.invalid"
+          [attr.aria-describedby]="
+            moduloField.touched && moduloField.invalid ? 'catalog-modulo-error' : null
+          "
+          name="moduloId"
+          [(ngModel)]="moduleId"
+          required
+        >
+          <option value="">Selecione</option>
+          @for (module of classes.course(courseId)?.modulos ?? []; track module.id) {
+            <option [value]="module.id">{{ module.nome }}</option>
+          }
+        </select>
+        @if (moduloField.touched && moduloField.invalid) {
+          <small id="catalog-modulo-error" class="field-error">{{
+            moduloField.errors | fieldError
+          }}</small>
+        }
+      </label>
+    }
+    <label class="field"
+      ><span id="catalog-nome-label"
+        >{{ kind === 'licao' ? 'Título' : 'Nome' }}
+        <span class="required-mark" aria-hidden="true">*</span></span
+      >
+      <input
+        #nomeField="ngModel"
+        aria-labelledby="catalog-nome-label"
+        [attr.aria-invalid]="nomeField.touched && nomeField.invalid"
+        [attr.aria-describedby]="
+          nomeField.touched && nomeField.invalid ? 'catalog-nome-error' : null
+        "
+        name="nome"
+        [(ngModel)]="name"
+        placeholder="Informe o nome ou título"
+        required
+        maxlength="150"
+      />
+      @if (nomeField.touched && nomeField.invalid) {
+        <small id="catalog-nome-error" class="field-error">{{
+          nomeField.errors | fieldError
+        }}</small>
+      }
+    </label>
+    @if (kind === 'modulo' || kind === 'licao') {
+      <label class="field"
+        ><span id="catalog-numero-label"
+          >Número <span class="required-mark" aria-hidden="true">*</span></span
+        >
+        <input
+          #numeroField="ngModel"
+          aria-labelledby="catalog-numero-label"
+          [attr.aria-invalid]="
+            numeroField.touched && (numeroField.invalid || !isInteger(numeroField.value))
+          "
+          [attr.aria-describedby]="
+            numeroField.touched && (numeroField.invalid || !isInteger(numeroField.value))
+              ? 'catalog-numero-error'
+              : null
+          "
+          name="numero"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="Ex.: 1"
+          [(ngModel)]="number"
+          required
+        />
+        @if (numeroField.touched && (numeroField.invalid || !isInteger(numeroField.value))) {
+          <small id="catalog-numero-error" class="field-error">{{
+            numeroField.errors ? (numeroField.errors | fieldError) : 'Informe um número inteiro.'
+          }}</small>
+        }
+      </label>
+    }
+    @if (kind === 'curso') {
+      <label class="field"
+        ><span id="catalog-area-label"
+          >Área <span class="required-mark" aria-hidden="true">*</span></span
+        ><input
+          #areaField="ngModel"
+          aria-labelledby="catalog-area-label"
+          [attr.aria-invalid]="areaField.touched && areaField.invalid"
+          [attr.aria-describedby]="
+            areaField.touched && areaField.invalid ? 'catalog-area-error' : null
+          "
+          name="area"
+          [(ngModel)]="area"
+          placeholder="Ex.: Educação"
+          required
+          maxlength="150"
+        />
+        @if (areaField.touched && areaField.invalid) {
+          <small id="catalog-area-error" class="field-error">{{
+            areaField.errors | fieldError
+          }}</small>
+        }
+      </label>
+      <label class="field"
+        ><span id="catalog-horas-label"
+          >Carga horária total <span class="required-mark" aria-hidden="true">*</span></span
+        >
+        <input
+          #horasField="ngModel"
+          aria-labelledby="catalog-horas-label"
+          [attr.aria-invalid]="
+            horasField.touched && (horasField.invalid || !isInteger(horasField.value))
+          "
+          [attr.aria-describedby]="
+            horasField.touched && (horasField.invalid || !isInteger(horasField.value))
+              ? 'catalog-horas-error'
+              : null
+          "
+          name="cargaHoraria"
+          placeholder="Ex.: 40"
+          type="number"
+          min="1"
+          step="1"
+          [(ngModel)]="hours"
+          required
+        />
+        @if (horasField.touched && (horasField.invalid || !isInteger(horasField.value))) {
+          <small id="catalog-horas-error" class="field-error">{{
+            horasField.errors ? (horasField.errors | fieldError) : 'Informe um número inteiro.'
+          }}</small>
+        }
+      </label>
+    }
+    @if (kind === 'professor' || kind === 'coordenador') {
+      <label class="field"
+        ><span id="catalog-cpf-label"
+          >CPF <span class="required-mark" aria-hidden="true">*</span></span
+        ><input
+          #cpfField="ngModel"
+          aria-labelledby="catalog-cpf-label"
+          [attr.aria-invalid]="cpfField.touched && cpfField.invalid"
+          [attr.aria-describedby]="
+            cpfField.touched && cpfField.invalid ? 'catalog-cpf-error' : null
+          "
+          name="cpf"
+          [(ngModel)]="cpf"
+          appInputMask="cpf"
+          inputmode="numeric"
+          placeholder="000.000.000-00"
+          required
+          maxlength="14"
+          pattern="[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}"
+        />
+        @if (cpfField.touched && cpfField.invalid) {
+          <small id="catalog-cpf-error" class="field-error">{{
+            cpfField.errors?.['pattern']
+              ? 'Informe um CPF com 11 dígitos.'
+              : (cpfField.errors | fieldError)
+          }}</small>
+        }
+      </label>
+      <label class="field"
+        ><span id="catalog-email-label"
+          >E-mail <span class="required-mark" aria-hidden="true">*</span></span
+        ><input
+          #emailField="ngModel"
+          aria-labelledby="catalog-email-label"
+          [attr.aria-invalid]="emailField.touched && emailField.invalid"
+          [attr.aria-describedby]="
+            emailField.touched && emailField.invalid ? 'catalog-email-error' : null
+          "
+          name="email"
+          placeholder="nome@exemplo.com"
+          type="email"
+          [(ngModel)]="email"
+          email
+          required
+          maxlength="150"
+        />
+        @if (emailField.touched && emailField.invalid) {
+          <small id="catalog-email-error" class="field-error">{{
+            emailField.errors | fieldError
+          }}</small>
+        }
+      </label>
+    }
+    @if (kind === 'professor') {
+      <label class="field"
+        ><span id="catalog-telefone-label"
+          >Telefone <span class="required-mark" aria-hidden="true">*</span></span
+        ><input
+          #telefoneField="ngModel"
+          aria-labelledby="catalog-telefone-label"
+          [attr.aria-invalid]="telefoneField.touched && telefoneField.invalid"
+          [attr.aria-describedby]="
+            telefoneField.touched && telefoneField.invalid ? 'catalog-telefone-error' : null
+          "
+          name="telefone"
+          appInputMask="telefone"
+          placeholder="(00) 00000-0000"
+          type="tel"
+          [(ngModel)]="phone"
+          required
+          maxlength="150"
+        />
+        @if (telefoneField.touched && telefoneField.invalid) {
+          <small id="catalog-telefone-error" class="field-error">{{
+            telefoneField.errors | fieldError
+          }}</small>
+        }
+      </label>
+    }
+    <app-feedback [message]="catalogMessage()" [error]="catalogError()" />
+    @if (nextRegistration(); as next) {
+      <div class="app-actions">
+        <button
+          appAction="arrow_forward"
+          class="app-button form-action"
+          type="button"
+          (click)="continueRegistration()"
+        >
+          {{ next.kind === 'modulo' ? 'Cadastrar módulos' : 'Cadastrar conteúdos' }}
+        </button>
+      </div>
+    }
+    <p class="required-note form-grid-wide">* Campos obrigatórios</p>
+    <div class="app-actions">
+      <button
+        appAction="save"
+        class="app-button form-action primary"
+        type="submit"
+        [disabled]="requests.saving()"
+      >
+        Cadastrar
+      </button>
+    </div>
+  </form>
+</section>

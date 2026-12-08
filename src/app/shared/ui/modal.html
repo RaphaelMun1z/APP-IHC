@@ -3,14 +3,21 @@
   [attr.role]="confirmation() ? 'alertdialog' : null"
   [attr.closedby]="confirmation() ? 'any' : 'closerequest'"
   [class.compact]="compact()"
+  [class.confirmation]="confirmation()"
   [attr.aria-labelledby]="titleId"
   [attr.aria-describedby]="descriptionId()"
   (close)="closed.emit(dialog.returnValue)"
 >
   <header>
+    <ng-content select="[modal-illustration]" />
     <h2 [id]="titleId">{{ title() }}</h2>
     @if (showCloseButton()) {
-      <button type="button" aria-label="Fechar janela" title="Fechar janela" (click)="dialog.close()">
+      <button
+        type="button"
+        aria-label="Fechar janela"
+        title="Fechar janela"
+        (click)="dialog.close('cancel')"
+      >
         <span class="material-symbols-outlined" aria-hidden="true">close</span>
       </button>
     }

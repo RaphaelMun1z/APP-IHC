@@ -1,5 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
-import type { Assessment, AttendanceDay, Lesson } from '../../core/models/domain';
+import type { Assessment, AttendanceDay, Lesson } from '../../domain/models';
 import { LessonsStore } from '../lessons/lessons.store';
 import { AttendanceStore } from '../attendance/attendance.store';
 import { AssessmentsStore } from '../assessments/assessments.store';
@@ -17,32 +17,6 @@ export type HistoryRecord = RecordBase &
     | { readonly tipo: 'frequencia'; readonly registro: AttendanceDay }
     | { readonly tipo: 'avaliacao'; readonly registro: Assessment }
   );
-interface HistoryFilters {
-  readonly turmaId: string;
-  readonly tipo: string;
-  readonly inicio: string;
-  readonly fim: string;
-  readonly conteudo: string;
-}
-export function filterHistory(
-  records: readonly HistoryRecord[],
-  filters: HistoryFilters,
-): readonly HistoryRecord[] {
-  if (filters.inicio && filters.fim && filters.inicio > filters.fim)
-    throw new Error('A data final deve ser igual ou posterior à data inicial.');
-  const query = filters.conteudo.trim().toLocaleLowerCase('pt-BR');
-  return records.filter(
-    (record) =>
-      (!filters.turmaId || record.turmaId === filters.turmaId) &&
-      (!filters.tipo || record.tipo === filters.tipo) &&
-      (!filters.inicio || record.data >= filters.inicio) &&
-      (!filters.fim || record.data <= filters.fim) &&
-      (!query ||
-        `${record.resumo} ${record.tipo === 'aula' ? record.registro.notas : ''}`
-          .toLocaleLowerCase('pt-BR')
-          .includes(query)),
-  );
-}
 @Injectable({ providedIn: 'root' })
 export class HistoryStore {
   private readonly lessons = inject(LessonsStore);
@@ -61,7 +35,9 @@ export class HistoryStore {
     for (const [turmaId, dates] of Object.entries(this.attendance.records()))
       for (const [data, marks] of Object.entries(dates)) {
         const present = Object.values(marks).filter((mark) => mark === 'presente').length;
-        const absent = Object.values(marks).filter((mark) => mark === 'falta').length;
+        const absent = Object.values(marks).filter(
+          (mark) => mark === 'falta' || (mark !== null && typeof mark === 'object'),
+        ).length;
         if (present + absent)
           result.push({
             id: `frequencia-${turmaId}-${data}`,
@@ -74,7 +50,7 @@ export class HistoryStore {
           });
       }
     for (const value of Object.values(this.assessments.records())) {
-      const lesson = this.lessons.records().find((item) => item.id === value.lessonId);
+      const lesson = this.lessons.get(value.lessonId);
       if (!lesson) continue;
       const marks = value.alunos.flatMap((student) => Object.values(student.avaliacoes));
       result.push({
@@ -89,4 +65,10 @@ export class HistoryStore {
     }
     return result.sort((a, b) => b.data.localeCompare(a.data) || a.titulo.localeCompare(b.titulo));
   });
+  private readonly byId = computed(
+    () => new Map(this.records().map((record) => [record.id, record])),
+  );
+  get(id: string): HistoryRecord | undefined {
+    return this.byId().get(id);
+  }
 }

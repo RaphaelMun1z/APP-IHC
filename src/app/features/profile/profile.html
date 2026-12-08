@@ -1,0 +1,121 @@
+<main class="app-page profile-page">
+  <section class="surface profile-card" aria-labelledby="profile-name">
+    <div class="profile-content">
+      <header class="profile-identity">
+        <span class="profile-avatar" aria-hidden="true">{{ initials() }}</span>
+        <div>
+          <h2 id="profile-name">{{ auth.user()?.nome }}</h2>
+          <p>{{ role() }}</p>
+        </div>
+      </header>
+
+      <app-feedback [message]="feedback()?.message ?? ''" [error]="feedback()?.error ?? false" />
+
+      @if (editing()) {
+        <form
+          class="form-grid profile-edit"
+          [formGroup]="form"
+          [attr.aria-busy]="saving()"
+          (ngSubmit)="saveChanges()"
+          (input)="feedback.set(null)"
+        >
+          @for (field of fields; track field.name) {
+            @let control = form.controls[field.name];
+            @let invalid = control.touched && control.invalid;
+            <label class="field">
+              <span>
+                {{ field.label }}
+                @if (field.name === 'nome') {
+                  <span class="required-mark" aria-hidden="true">*</span>
+                }
+              </span>
+              <input
+                #editField
+                [type]="field.type"
+                [formControlName]="field.name"
+                [autocomplete]="field.autocomplete"
+                [maxlength]="maxLength"
+                [required]="field.name === 'nome'"
+                [readOnly]="saving()"
+                [attr.aria-invalid]="invalid"
+                [attr.aria-describedby]="invalid ? 'profile-error-' + field.name : null"
+              />
+              @if (invalid) {
+                <small class="field-error" [id]="'profile-error-' + field.name">
+                  @if (field.name === 'email' && control.hasError('pattern')) {
+                    Informe um e-mail válido.
+                  } @else {
+                    {{ control.errors | fieldError }}
+                  }
+                </small>
+              }
+            </label>
+          }
+          <div class="form-wizard-actions">
+            <button
+              appAction="close"
+              class="app-button form-action danger"
+              type="button"
+              [disabled]="saving()"
+              (click)="cancelEdit()"
+            >
+              Cancelar
+            </button>
+            <button
+              appAction="save"
+              class="app-button form-action primary"
+              type="submit"
+              [disabled]="saving()"
+            >
+              Salvar alterações
+            </button>
+          </div>
+        </form>
+      } @else {
+        <dl class="profile-details">
+          <div>
+            <dt>Nome</dt>
+            <dd>{{ auth.user()?.nome }}</dd>
+          </div>
+          <div>
+            <dt>Perfil de acesso</dt>
+            <dd>{{ role() }}</dd>
+          </div>
+          <div>
+            <dt>CPF</dt>
+            <dd>{{ person()?.cpf || 'Não informado' }}</dd>
+          </div>
+          <div>
+            <dt>E-mail</dt>
+            <dd>{{ person()?.email || 'Não informado' }}</dd>
+          </div>
+          @if (isProfessor()) {
+            <div>
+              <dt>Telefone</dt>
+              <dd>{{ teacher()?.telefone || 'Não informado' }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Sessão</dt>
+            <dd><span class="profile-session">Ativa</span></dd>
+          </div>
+        </dl>
+
+        <div class="profile-actions">
+          @if (canEdit()) {
+            <button
+              #editButton
+              appAction="edit"
+              class="app-button primary"
+              type="button"
+              (click)="edit()"
+            >
+              Editar perfil
+            </button>
+          }
+          <a class="app-button" [class.primary]="!canEdit()" routerLink="/turmas">Ir para turmas</a>
+        </div>
+      }
+    </div>
+  </section>
+</main>

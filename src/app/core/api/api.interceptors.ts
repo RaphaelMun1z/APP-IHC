@@ -15,7 +15,7 @@ import { API_CONFIG } from './api.config';
 import { ApiFailure } from './contracts';
 import type { ApiErrorBody } from './contracts';
 import { RequestState } from './request-state';
-import { DataState } from './data-state';
+import { AcademicState } from '../../academic/academic-state';
 import { SessionState } from '../auth/session-state';
 
 function apiPath(url: string, baseUrl: string): string | null {
@@ -46,13 +46,29 @@ const httpMessages: Readonly<Record<number, string>> = {
   503: 'O serviço está indisponível. Tente novamente em instantes.',
 };
 
-function failureBody(error: unknown, status: number): ApiErrorBody {
+function failureBody(
+  error: unknown,
+  status: number,
+  mock: boolean,
+  signingIn: boolean,
+): ApiErrorBody {
   if (error instanceof TimeoutError) {
     return { code: 'TIMEOUT', message: 'O servidor demorou para responder. Tente novamente.' };
   }
 
   const payload: unknown = error instanceof HttpErrorResponse ? error.error : null;
-  if (status >= 400 && status < 500 && errorBody(payload)) return payload;
+  if (
+    mock &&
+    errorBody(payload) &&
+    ((status >= 400 && status < 500) || payload.code === 'LOCAL_STORAGE_UNAVAILABLE')
+  )
+    return payload;
+  if (status === 401 && signingIn) {
+    return {
+      code: 'INVALID_CREDENTIALS',
+      message: 'Usuário ou senha incorretos. Confira os dados e tente novamente.',
+    };
+  }
   return {
     code: status === 0 ? 'CONNECTION_ERROR' : `HTTP_${status}`,
     message: httpMessages[status] ?? 'Não foi possível concluir a operação. Tente novamente.',
@@ -61,23 +77,24 @@ function failureBody(error: unknown, status: number): ApiErrorBody {
 
 export const apiInterceptor: HttpInterceptorFn = (request, next) => {
   const config = inject(API_CONFIG);
-  if (apiPath(request.url, config.baseUrl) === null) return next(request);
+  const path = apiPath(request.url, config.baseUrl);
+  if (path === null) return next(request);
+  const signingIn = request.method === 'POST' && path === '/auth/session';
+  const checkingSession = request.method === 'GET' && path === '/auth/session';
   const requests = inject(RequestState);
   const session = inject(SessionState);
-  const data = inject(DataState);
+  const data = inject(AcademicState);
   requests.pending.update((count) => count + 1);
   return next(request.clone({ withCredentials: true })).pipe(
     timeout(config.timeoutMs),
     catchError((error: unknown) => {
       const status = error instanceof HttpErrorResponse ? error.status : 0;
-      const body = failureBody(error, status);
-      if (
-        status === 401 &&
-        !(request.method === 'POST' && apiPath(request.url, config.baseUrl) === '/auth/session')
-      ) {
+      const body = failureBody(error, status, config.mode === 'mock', signingIn);
+      if (status === 401 && !signingIn) {
+        const message = checkingSession && !session.user() ? '' : body.message;
         session.user.set(null);
         session.checked.set(true);
-        session.error.set(body.message);
+        session.error.set(message);
         data.reset();
       }
       return throwError(() => new ApiFailure(status, body));

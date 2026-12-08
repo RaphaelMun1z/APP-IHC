@@ -1,10 +1,9 @@
-import { navigationUrl } from '../../core/navigation/context';
+import { contextParam, navigationUrl } from '../../core/navigation/context';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { HistoryStore } from './history.store';
 import { RecordDetails } from './record-details';
-import { contextParam } from '../../core/navigation/context';
 
 @Component({
   selector: 'app-record-page',
@@ -32,19 +31,19 @@ export class RecordPage {
   private readonly parentParams = toSignal(this.route.parent!.paramMap, {
     initialValue: this.route.parent!.snapshot.paramMap,
   });
-  readonly contextual = !!contextParam(this.route.snapshot, 'turma');
   readonly nestedLessonContext = this.route.parent?.snapshot.routeConfig?.path === 'registros/:id';
-  readonly currentUrl = navigationUrl(inject(Router));
+  private readonly router = inject(Router);
+  get currentUrl(): string {
+    return navigationUrl(this.router);
+  }
   private readonly recordId = computed(
     () => this.params().get('id') ?? this.parentParams().get('id'),
   );
-  readonly record = computed(() =>
-    this.history
-      .records()
-      .find(
-        (item) =>
-          item.id === this.recordId() &&
-          (!this.contextual || item.turmaId === contextParam(this.route.snapshot, 'turma')),
-      ),
-  );
+  readonly record = computed(() => {
+    this.params();
+    this.parentParams();
+    const record = this.history.get(this.recordId() ?? '');
+    const classId = contextParam(this.route.snapshot, 'turma');
+    return record && (!classId || record.turmaId === classId) ? record : undefined;
+  });
 }

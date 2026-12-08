@@ -3,21 +3,18 @@ import { catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxj
 import type { Observable } from 'rxjs';
 import { AuthApi } from './auth.api';
 import { SessionState } from './session-state';
-import { DataState } from '../api/data-state';
+import { AcademicState } from '../../academic/academic-state';
 import { RequestState } from '../api/request-state';
-import { storageKeys } from '../data/storage-keys';
-import { API_CONFIG } from '../api/api.config';
 import { ApiFailure } from '../api/contracts';
+import type { TeacherProfileRequest } from '../api/contracts';
 import { errorMessage } from '../../shared/utils/errors';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(AuthApi);
   private readonly state = inject(SessionState);
-  private readonly data = inject(DataState);
+  private readonly data = inject(AcademicState);
   private readonly requests = inject(RequestState);
-  private readonly usernameKey =
-    inject(API_CONFIG).mode === 'mock' ? storageKeys.demoUsername : storageKeys.username;
   private restoring?: Observable<boolean>;
   readonly user = this.state.user.asReadonly();
   readonly error = this.state.error.asReadonly();
@@ -45,7 +42,7 @@ export class AuthService {
     return this.restoring;
   }
 
-  async login(username: string, password: string, remember: boolean): Promise<void> {
+  async login(username: string, password: string): Promise<void> {
     await this.requests.mutate(
       this.api.login({ username, password }).pipe(
         tap((user) => {
@@ -53,29 +50,28 @@ export class AuthService {
           this.state.user.set(user);
           this.state.checked.set(true);
           this.state.error.set('');
-          try {
-            if (remember) localStorage.setItem(this.usernameKey, username.trim());
-            else localStorage.removeItem(this.usernameKey);
-          } catch {
-            /* Optional preference; authentication already succeeded. */
-          }
         }),
       ),
     );
   }
-  rememberedUsername(): string {
-    try {
-      return localStorage.getItem(this.usernameKey) ?? '';
-    } catch {
-      return '';
-    }
-  }
-  forgetUsername(): void {
-    try {
-      localStorage.removeItem(this.usernameKey);
-    } catch {
-      /* Optional preference. */
-    }
+  async updateProfile(input: TeacherProfileRequest): Promise<void> {
+    await this.requests.mutate(
+      this.api.updateProfile(input).pipe(
+        tap((teacher) => {
+          const user = this.user();
+          if (user?.id !== teacher.id || user.perfil !== 'professor') return;
+          this.data.update(({ catalog }) => ({
+            catalog: {
+              ...catalog,
+              professores: catalog.professores.map((person) =>
+                person.id === teacher.id ? teacher : person,
+              ),
+            },
+          }));
+          this.state.user.set({ ...user, nome: teacher.nome });
+        }),
+      ),
+    );
   }
   async logout(): Promise<void> {
     try {

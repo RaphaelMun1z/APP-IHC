@@ -21,18 +21,18 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
-import { StorageService } from '../core/data/storage.service';
-import { PageHeader } from '../shared/ui/page-header';
+import { DataDiagnostics } from '../core/api/data-diagnostics';
+import { PageHeader } from './page-header';
 import { ClassesStore } from '../features/classes/classes.store';
 import { Feedback } from '../shared/ui/feedback';
 import { LoadingSkeleton } from '../shared/ui/loading-skeleton';
 import { errorMessage } from '../shared/utils/errors';
-import { DataState } from '../core/api/data-state';
-import { BootstrapService } from '../core/api/bootstrap.service';
+import { AcademicState } from '../academic/academic-state';
+import { AcademicBootstrap } from '../academic/academic-bootstrap';
 import { RequestState } from '../core/api/request-state';
 import { ConfirmDialog } from '../shared/ui/confirm-dialog';
 import { Tooltip } from '../shared/ui/tooltip';
-import { animateRouteView } from '../core/navigation/page-transition';
+import { RouteMotion } from '../core/navigation/route-motion';
 
 @Component({
   selector: 'app-layout',
@@ -41,6 +41,7 @@ import { animateRouteView } from '../core/navigation/page-transition';
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    RouteMotion,
     Feedback,
     PageHeader,
     ConfirmDialog,
@@ -60,8 +61,8 @@ export class AppLayout {
   private readonly menuToggle = viewChild<ElementRef<HTMLButtonElement>>('menuToggle');
   private readonly navigationPanel = viewChild<ElementRef<HTMLElement>>('navigationPanel');
   private readonly pageContent = viewChild<ElementRef<HTMLElement>>('pageContent');
-  readonly data = inject(DataState);
-  readonly bootstrap = inject(BootstrapService);
+  readonly data = inject(AcademicState);
+  readonly bootstrap = inject(AcademicBootstrap);
   readonly requests = inject(RequestState);
   readonly auth = inject(AuthService);
   readonly initials = computed(() =>
@@ -73,7 +74,7 @@ export class AppLayout {
       .join(''),
   );
   private readonly router = inject(Router);
-  readonly storage = inject(StorageService);
+  private readonly diagnostics = inject(DataDiagnostics);
   private readonly navigationError = signal('');
   readonly message = computed(() => this.navigationError() || this.auth.error());
   readonly isCoordinator = computed(() => this.auth.user()?.perfil === 'coordenacao');
@@ -84,7 +85,7 @@ export class AppLayout {
       ? [{ path: '/coordenacao', icon: 'school', title: 'Coordenação' }]
       : []),
   ]);
-  readonly storageMessages = computed(() => Object.values(this.storage.errors()));
+  readonly storageMessages = computed(() => Object.values(this.diagnostics.errors()));
 
   constructor() {
     const mobileLayout = window.matchMedia(
@@ -126,6 +127,11 @@ export class AppLayout {
     );
   }
 
+  skipToContent(event: MouseEvent): void {
+    event.preventDefault();
+    this.pageContent()?.nativeElement.focus();
+  }
+
   closeMenu(): void {
     if (!this.menuOpen()) return;
     this.menuOpen.set(false);
@@ -147,10 +153,6 @@ export class AppLayout {
         return next;
       });
     }
-  }
-  animatePage(): void {
-    animateRouteView('.page-view > router-outlet + *');
-    animateRouteView('.page-header');
   }
 
   logout(): void {

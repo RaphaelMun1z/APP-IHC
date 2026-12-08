@@ -17,6 +17,9 @@
   font-size: var(--font-size-help);
   text-align: left;
 }
+.form-wizard-content:not(:has(> .form-wizard-panel:not([hidden]) .required-mark)) > .required-note {
+  display: none;
+}
 .form-grid > * {
   min-width: 0;
 }

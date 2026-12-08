@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as sizes;
+
 .monthly-workspace {
   padding: var(--content-pad, 1.5rem);
   display: grid;
@@ -87,7 +89,7 @@
 .monthly-table td:last-child {
   white-space: nowrap;
 }
-@media (max-width: 48rem) {
+@media (max-width: sizes.$tablet) {
   .monthly-workspace {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);

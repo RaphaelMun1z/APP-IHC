@@ -1,5 +1,7 @@
-﻿import type { AttendanceMark } from '../../core/models/domain';
+﻿import type { AttendanceMark } from '../../domain/models';
 import { localDate } from '../../shared/utils/dates';
+
+const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });
 
 interface AttendanceColumn {
   readonly date: string;
@@ -22,7 +24,7 @@ export function attendanceColumns(
     if (days.includes(date.getDay()) || lessonDates.has(value))
       result.push({
         date: value,
-        day: new Intl.DateTimeFormat('pt-BR', { weekday: 'short' }).format(date).replace('.', ''),
+        day: weekday.format(date).replace('.', ''),
         number: String(day).padStart(2, '0'),
         isToday: value === today,
       });

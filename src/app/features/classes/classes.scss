@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as sizes;
+
 .turmas-table {
   min-width: 30rem;
 }
@@ -32,7 +34,7 @@
   z-index: 1;
   background: inherit;
 }
-@media (max-width: 48rem) {
+@media (max-width: sizes.$tablet) {
   .turmas-table tbody .actions-cell {
     position: static;
   }

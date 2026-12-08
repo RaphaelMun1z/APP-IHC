@@ -1,3 +1,5 @@
+@use '../../styles/breakpoints' as sizes;
+
 ﻿:host {
   display: block;
   height: 100dvh;
@@ -19,6 +21,18 @@
 }
 .site-toolbar {
   flex: none;
+}
+.api-progress {
+  position: fixed;
+  z-index: 10000;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-control);
+  background: #fff;
+  color: #253449;
+  box-shadow: 0 2px 12px #0003;
 }
 .menu-toggle,
 .menu-backdrop {
@@ -201,24 +215,21 @@
   min-width: 0;
   overflow: hidden;
 }
-.storage-errors {
-  position: fixed;
-  bottom: 1rem;
-  right: 1rem;
-  z-index: 50;
-  width: min(32rem, calc(100% - var(--sidebar-width) - 2rem));
-  max-height: 40dvh;
+.workspace-alerts {
+  flex: 0 0 auto;
+  max-height: 24dvh;
+  padding-inline-end: var(--space-4);
   overflow: auto;
   display: grid;
   gap: var(--space-2);
 }
-@media (max-height: 40rem) {
+@media (max-height: sizes.$compact-height) {
   #page-content {
     overflow-y: auto;
   }
 }
 
-@media (max-width: 56rem), (pointer: coarse) and (max-height: 30rem) {
+@media (max-width: sizes.$sidebar), (pointer: coarse) and (max-height: sizes.$landscape-height) {
   :host {
     display: flex;
     flex-direction: column;
@@ -322,9 +333,5 @@
     padding: 0.75rem 0 0 0.75rem;
     gap: var(--space-3);
     overflow: visible;
-  }
-  .storage-errors {
-    inset-inline: 0.5rem;
-    width: auto;
   }
 }

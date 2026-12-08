@@ -1,241 +1,69 @@
-<main class="app-page">
-  <nav class="context-tabs-scroll" aria-label="Coordenação pedagógica">
-    <div class="context-tabs">
-      @for (tab of tabs; track tab.path) {
-        <a
-          [routerLink]="tab.path"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          ariaCurrentWhenActive="page"
-          >{{ tab.label }}</a
-        >
-      }
-    </div>
-  </nav>
-  <div class="surface content-scroll academic-content">
-    @switch (view) {
-      @case ('cadastros') {
-        <section class="form-wizard-panel">
-          <form
-            class="form-grid"
-            #cadastro="ngForm"
-            [attr.inert]="requests.saving() ? '' : null"
-            (ngSubmit)="register(cadastro)"
-            (input)="catalogMessage.set('')"
-            (change)="catalogMessage.set('')"
-          >
-            <label class="field"
-              ><span>Tipo de cadastro <span class="required-mark" aria-hidden="true">*</span></span>
-              <select name="tipo" [(ngModel)]="kind" required>
-                <option value="curso">Curso</option>
-                <option value="modulo">Módulo</option>
-                <option value="licao">Lição</option>
-                <option value="professor">Professor</option>
-                <option value="coordenador">Coordenação pedagógica</option>
-              </select>
-            </label>
-            @if (kind === 'modulo' || kind === 'licao') {
-              <label class="field"
-                ><span>Curso <span class="required-mark" aria-hidden="true">*</span></span>
-                <select
-                  name="cursoId"
-                  [(ngModel)]="courseId"
-                  (ngModelChange)="moduleId = ''"
-                  required
-                >
-                  <option value="">Selecione</option>
-                  @for (course of catalog().cursos; track course.id) {
-                    <option [value]="course.id">{{ course.nome }}</option>
-                  }
-                </select>
-              </label>
-            }
-            @if (kind === 'licao') {
-              <label class="field"
-                ><span>Módulo <span class="required-mark" aria-hidden="true">*</span></span>
-                <select name="moduloId" [(ngModel)]="moduleId" required>
-                  <option value="">Selecione</option>
-                  @for (module of classes.course(courseId)?.modulos ?? []; track module.id) {
-                    <option [value]="module.id">{{ module.nome }}</option>
-                  }
-                </select>
-              </label>
-            }
-            <label class="field"
-              ><span>{{ kind === 'licao' ? 'Título' : 'Nome' }} <span class="required-mark" aria-hidden="true">*</span></span>
-              <input name="nome" [(ngModel)]="name" placeholder="Informe o nome ou título" required maxlength="150" />
-            </label>
-            @if (kind === 'modulo' || kind === 'licao') {
-              <label class="field"
-                ><span>Número <span class="required-mark" aria-hidden="true">*</span></span>
-                <input name="numero" type="number" min="1" step="1" placeholder="Ex.: 1" [(ngModel)]="number" required />
-              </label>
-            }
-            @if (kind === 'curso') {
-              <label class="field"
-                ><span>Área <span class="required-mark" aria-hidden="true">*</span></span><input name="area" [(ngModel)]="area" placeholder="Ex.: Educação" required maxlength="150"
-              /></label>
-              <label class="field"
-                ><span>Carga horária total <span class="required-mark" aria-hidden="true">*</span></span>
-                <input
-                  name="cargaHoraria"
-                  placeholder="Ex.: 40"
-                  type="number"
-                  min="1"
-                  step="1"
-                  [(ngModel)]="hours"
-                  required
-                />
-              </label>
-            }
-            @if (kind === 'professor' || kind === 'coordenador') {
-              <label class="field"
-                ><span>CPF <span class="required-mark" aria-hidden="true">*</span></span><input name="cpf" [(ngModel)]="cpf" appInputMask="cpf" inputmode="numeric" placeholder="000.000.000-00" required maxlength="14" pattern="[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}"
-              /></label>
-              <label class="field"
-                ><span>E-mail <span class="required-mark" aria-hidden="true">*</span></span><input
-                  name="email"
-                  placeholder="nome@exemplo.com"
-                  type="email"
-                  [(ngModel)]="email"
-                  email
-                  required
-                  maxlength="150"
-              /></label>
-            }
-            @if (kind === 'professor') {
-              <label class="field"
-                ><span>Telefone <span class="required-mark" aria-hidden="true">*</span></span><input
-                  name="telefone"
-                  appInputMask="telefone"
-                  placeholder="(00) 00000-0000"
-                  type="tel"
-                  [(ngModel)]="phone"
-                  required
-                  maxlength="150"
-              /></label>
-            }
-            <app-feedback [message]="catalogMessage()" [error]="catalogError()" />
-            <p class="required-note form-grid-wide">* Campos obrigatórios</p>
-            <div class="app-actions">
-              <button
-                appAction="save"
-                class="app-button form-action primary"
-                type="submit"
-                [disabled]="requests.saving()"
-              >
-                Cadastrar
-              </button>
-            </div>
-          </form>
-        </section>
-      }
-      @case ('vinculos') {
-        <section class="form-wizard-panel form-grid">
-          <label class="field"
-            ><span>Turma <span class="required-mark" aria-hidden="true">*</span></span>
-            <select [value]="classId()" (change)="changeClass($event)" [disabled]="requests.saving()" required>
-              <option value="">Selecione</option>
-              @for (group of classes.accessible(); track group.id) {
-                <option [value]="group.id">{{ group.nome }}</option>
-              }
-            </select>
-          </label>
-          @if (group()) {
-            <fieldset class="form-wizard-choice">
-              <legend>Professores vinculados <span class="required-mark" aria-hidden="true">*</span></legend>
-              <div class="form-wizard-option-list">
-                @for (teacher of catalog().professores; track teacher.id) {
-                  <label class="form-wizard-option">
-                    <input
-                      type="checkbox"
-                      [checked]="selected().includes(teacher.id)"
-                      [disabled]="requests.saving()"
-                      (change)="toggle(teacher.id)"
-                    />
-                    <span>{{ teacher.nome }}</span>
-                  </label>
-                }
-              </div>
-            </fieldset>
-          }
-          <app-feedback [message]="assignmentMessage()" [error]="assignmentError()" />
-          <p class="required-note form-grid-wide">* Campos obrigatórios</p>
-          <div class="app-actions">
-            @if (group()) {
-              <button
-                appAction="save"
-                class="app-button form-action primary"
-                type="button"
-                (click)="saveTeachers()"
-                [disabled]="!assignmentDirty() || !selected().length || requests.saving()"
-              >
-                Salvar vínculos
-              </button>
-            }
-            <a appAction="add" class="app-button form-action" routerLink="/turma-form">Nova turma</a>
-          </div>
-        </section>
-      }
-      @default {
-        <section>
-          <app-list-header
-            title="Cursos, módulos e lições"
-            [count]="courses().length"
-            singular="curso"
-            plural="cursos"
-          />
-          @for (course of visibleCourses(); track course.id) {
-            <details>
-              <summary>{{ course.nome }}</summary>
-              <p>
-                {{ course.area || 'Área não informada' }} ·
-                {{
-                  course.cargaHorariaTotal === undefined
-                    ? 'Carga horária não informada'
-                    : course.cargaHorariaTotal + ' h'
-                }}
-              </p>
-              @for (module of course.modulos; track module.id) {
-                <h3>{{ module.numero ? module.numero + '. ' : '' }}{{ module.nome }}</h3>
-                <ol>
-                  @for (lesson of lessons(module); track $index) {
-                    <li [value]="lesson.numero">{{ lesson.titulo }}</li>
-                  } @empty {
-                    <li>Nenhuma lição cadastrada.</li>
-                  }
-                </ol>
-              } @empty {
-                <p>Nenhum módulo cadastrado.</p>
-              }
-            </details>
+<section>
+  <app-list-header
+    title="Cursos, módulos e lições"
+    [count]="courses().length"
+    singular="curso"
+    plural="cursos"
+  />
+  @for (course of visibleCourses(); track course.id) {
+    <details>
+      <summary>{{ course.nome }}</summary>
+      <p>
+        {{ course.area || 'Área não informada' }} ·
+        {{
+          course.cargaHorariaTotal === undefined
+            ? 'Carga horária não informada'
+            : course.cargaHorariaTotal + ' h'
+        }}
+      </p>
+      @for (module of course.modulos; track module.id) {
+        <h3>{{ module.numero ? module.numero + '. ' : '' }}{{ module.nome }}</h3>
+        <ol>
+          @for (lesson of lessons(module); track $index) {
+            <li [value]="lesson.numero">{{ lesson.titulo }}</li>
           } @empty {
-            <p class="app-empty">Nenhum curso encontrado.</p>
+            <li>Nenhuma lição cadastrada.</li>
           }
-          <app-pagination [total]="courses().length" [page]="coursePaging.current()" [size]="coursePaging.size()" (pageChange)="coursePaging.page.set($event)" (sizeChange)="coursePaging.resize($event)" />
-        </section>
-        <section>
-          <app-list-header
-            title="Equipe pedagógica"
-            [count]="people().length"
-            singular="pessoa"
-            plural="pessoas"
-          />
-          @for (person of visiblePeople(); track person.role + person.id) {
-            <details>
-              <summary>{{ person.nome }} · {{ person.role }}</summary>
-              <p>E-mail: {{ person.email || 'Não informado' }}</p>
-              <p>CPF: {{ person.cpf || 'Não informado' }}</p>
-              @if (person.role === 'Professor') {
-                <p>Telefone: {{ person.telefone || 'Não informado' }}</p>
-              }
-            </details>
-          } @empty {
-            <p class="app-empty">Nenhuma pessoa encontrada.</p>
-          }
-          <app-pagination [total]="people().length" [page]="peoplePaging.current()" [size]="peoplePaging.size()" (pageChange)="peoplePaging.page.set($event)" (sizeChange)="peoplePaging.resize($event)" />
-        </section>
+        </ol>
+      } @empty {
+        <p>Nenhum módulo cadastrado.</p>
       }
-    }
-  </div>
-</main>
+    </details>
+  } @empty {
+    <p class="app-empty">Nenhum curso encontrado.</p>
+  }
+  <app-pagination
+    [total]="courses().length"
+    [page]="coursePaging.current()"
+    [size]="coursePaging.size()"
+    (pageChange)="coursePaging.page.set($event)"
+    (sizeChange)="coursePaging.resize($event)"
+  />
+</section>
+<section>
+  <app-list-header
+    title="Equipe pedagógica"
+    [count]="people().length"
+    singular="pessoa"
+    plural="pessoas"
+  />
+  @for (person of visiblePeople(); track person.role + person.id) {
+    <details>
+      <summary>{{ person.nome }} · {{ person.role }}</summary>
+      <p>E-mail: {{ person.email || 'Não informado' }}</p>
+      <p>CPF: {{ person.cpf || 'Não informado' }}</p>
+      @if (person.role === 'Professor') {
+        <p>Telefone: {{ person.telefone || 'Não informado' }}</p>
+      }
+    </details>
+  } @empty {
+    <p class="app-empty">Nenhuma pessoa encontrada.</p>
+  }
+  <app-pagination
+    [total]="people().length"
+    [page]="peoplePaging.current()"
+    [size]="peoplePaging.size()"
+    (pageChange)="peoplePaging.page.set($event)"
+    (sizeChange)="peoplePaging.resize($event)"
+  />
+</section>

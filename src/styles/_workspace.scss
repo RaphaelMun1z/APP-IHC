@@ -1,3 +1,5 @@
+@use 'breakpoints' as sizes;
+
 html,
 body {
   width: 100%;
@@ -79,10 +81,7 @@ app-page-header {
   margin-left: auto;
   margin-right: 1.25rem;
 }
-.page-context {
-  color: var(--color-border);
-  font-size: var(--font-size-help);
-}
+
 .back-button {
   display: inline-flex;
   align-items: center;
@@ -190,7 +189,7 @@ app-filter-panel {
   line-height: 1;
   flex: none;
 }
-.action-control > .material-symbols-outlined:first-child {
+.action-control[data-action='arrow_forward'] > .material-symbols-outlined {
   order: 1;
 }
 .icon-button {
@@ -491,12 +490,12 @@ app-filter-panel {
 .overview-text-action .material-symbols-outlined {
   font-size: 1rem;
 }
-@media (max-width: 64rem) {
+@media (max-width: sizes.$notebook) {
   .overview-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 36rem) {
+@media (max-width: sizes.$mobile) {
   .overview-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-rows: auto;
@@ -543,12 +542,12 @@ app-filter-panel {
   overflow: auto;
   overscroll-behavior: contain;
 }
-@media (max-width: 64rem) {
+@media (max-width: sizes.$notebook) {
   :root {
     --sidebar-width: 15rem;
   }
 }
-@media (max-width: 48rem) {
+@media (max-width: sizes.$tablet) {
   .page-title-row h1 {
     font-size: 1.25rem;
   }
@@ -561,9 +560,7 @@ app-filter-panel {
   .breadcrumbs {
     font-size: 0.6875rem;
   }
-  .page-context {
-    font-size: 0.75rem;
-  }
+
   .app-page {
     gap: var(--space-3);
   }
@@ -573,15 +570,12 @@ app-filter-panel {
   }
 }
 @media (max-height: 36rem) {
-  .page-context {
-    display: none;
-  }
   .page-header {
     gap: 0.25rem;
   }
 }
 
-@media (max-width: 64rem) {
+@media (max-width: sizes.$notebook) {
   .context-tabs-scroll {
     width: 100%;
   }
@@ -599,7 +593,7 @@ app-filter-panel {
   }
 }
 
-@media (max-width: 36rem) {
+@media (max-width: sizes.$mobile) {
   .context-tabs a {
     flex-direction: column;
     gap: 0.25rem;
@@ -642,13 +636,13 @@ app-filter-panel {
   }
 }
 
-@media (max-height: 40rem) {
+@media (max-height: sizes.$compact-height) {
   #page-content:has(:is(.data-panel, .record-page, .monthly-workspace, .academic-content)) {
     @include flowing-page-content;
   }
 }
 
-@media (max-width: 56rem), (pointer: coarse) and (max-height: 30rem) {
+@media (max-width: sizes.$sidebar), (pointer: coarse) and (max-height: sizes.$landscape-height) {
   html,
   body,
   app-root {
@@ -913,11 +907,18 @@ app-filter-panel {
   padding-top: 1rem;
   border-top: 1px solid var(--color-divider);
 }
+.form-wizard-actions > .form-action {
+  min-width: 0;
+  padding-inline: clamp(var(--space-1), 2vw, var(--space-4));
+}
+.form-wizard-actions > .danger {
+  margin-inline-end: auto;
+}
 .form-wizard app-feedback {
   width: min(100%, 52rem);
   margin: 0 auto;
 }
-@media (max-width: 48rem) {
+@media (max-width: sizes.$tablet) {
   .form-wizard-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -959,7 +960,7 @@ app-filter-panel {
   }
 }
 
-@media (max-width: 36rem) {
+@media (max-width: sizes.$mobile) {
   .form-wizard-sidebar button {
     flex-direction: column;
     padding-inline: 0.125rem;
@@ -974,7 +975,7 @@ app-filter-panel {
 .page-title-row .compact-title {
   display: none;
 }
-@media (max-width: 36rem), (max-height: 30rem) {
+@media (max-width: sizes.$mobile), (max-height: sizes.$landscape-height) {
   .page-title-row .compact-title {
     display: inline;
   }

@@ -32,8 +32,8 @@ export class Modal {
       if (this.open() && !dialog.open) {
         dialog.returnValue = '';
         dialog.showModal();
-      }
-      else if (!this.open() && dialog.open) dialog.close();
+        dialog.querySelector<HTMLElement>('[data-dialog-initial-focus]')?.focus();
+      } else if (!this.open() && dialog.open) dialog.close();
     });
   }
 }

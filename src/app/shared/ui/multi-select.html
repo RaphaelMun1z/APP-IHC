@@ -1,0 +1,73 @@
+<label class="field">
+  <span>{{ searchLabel() }}</span>
+  <input
+    #search
+    type="search"
+    autocomplete="off"
+    [value]="query()"
+    (input)="query.set(search.value)"
+    (keydown.enter)="$event.preventDefault()"
+  />
+</label>
+
+<div class="selection-toolbar">
+  <div class="selection-filters" role="group" aria-label="Filtros da seleção">
+    <button type="button" [attr.aria-pressed]="!onlySelected()" (click)="onlySelected.set(false)">
+      Todos ({{ items().length }})
+    </button>
+    <button
+      #selectedFilter
+      type="button"
+      [attr.aria-pressed]="onlySelected()"
+      (click)="onlySelected.set(true)"
+    >
+      Selecionados ({{ selectedCount() }})
+    </button>
+  </div>
+  <div
+    class="selection-actions"
+    role="group"
+    aria-label="Ações em massa"
+    [attr.aria-description]="searching() ? 'Aplicam-se apenas aos resultados exibidos.' : null"
+  >
+    <button type="button" [disabled]="!canSelectAll()" (click)="selectAll()">
+      Selecionar todos
+    </button>
+    <button type="button" [disabled]="!canClear()" (click)="clear()">Limpar seleção</button>
+  </div>
+</div>
+
+@if (searching()) {
+  <p class="selection-help">As ações em massa se aplicam apenas aos resultados exibidos.</p>
+}
+
+@if (visibleItems().length) {
+  <div class="selection-scroll" role="region" [attr.aria-label]="listLabel()" tabindex="0">
+    <ul class="selection-list" role="list">
+      @for (item of visibleItems(); track item.id) {
+        <li>
+          <label class="selection-row">
+            <input
+              #checkbox
+              type="checkbox"
+              [checked]="selected().has(item.id)"
+              (change)="toggle(item.id, checkbox, selectedFilter)"
+            />
+            <span>{{ item.label }}</span>
+          </label>
+        </li>
+      }
+    </ul>
+  </div>
+} @else {
+  <p class="selection-empty">
+    {{ onlySelected() && !searching() ? emptySelectionMessage() : emptyMessage() }}
+  </p>
+}
+
+<p class="selection-status" role="status" aria-atomic="true">
+  Selecionados: {{ selectedCount() }} de {{ items().length }}
+  @if (searching()) {
+    · {{ visibleItems().length }} na lista
+  }
+</p>

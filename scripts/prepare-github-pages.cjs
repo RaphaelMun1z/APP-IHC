@@ -9,9 +9,11 @@ if (!fs.existsSync(indexPath)) {
 }
 
 const index = fs.readFileSync(indexPath, 'utf8');
-fs.writeFileSync(path.join(output, '404.html'), index);
-
-const redirectScript = `<script>sessionStorage.redirect=location.pathname+location.search+location.hash;const base=document.querySelector('base')?.getAttribute('href')||'/';location.replace(base+'?p='+encodeURIComponent(sessionStorage.redirect))</script>`;
+const redirectScript = `<script>
+  const requested = location.pathname + location.search + location.hash;
+  const base = document.querySelector('base').getAttribute('href');
+  location.replace(base + '?p=' + encodeURIComponent(requested));
+</script>`;
 const notFound = index.replace('</head>', `${redirectScript}</head>`);
 fs.writeFileSync(path.join(output, '404.html'), notFound);
 

@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as sizes;
+
 /* O layout preenche a tela; os controles mantêm dimensões legíveis. */
 :host {
   display: block;
@@ -76,7 +78,7 @@
 }
 .app-login-heading {
   text-align: center;
-  margin-bottom: 2rem;
+  margin-bottom: 0.5rem;
 }
 .app-login-heading h1 {
   margin: 0;
@@ -87,16 +89,20 @@
   text-wrap: balance;
 }
 .app-login-heading p {
-  margin: 0.5rem 0 0;
+  min-height: 1.25rem;
+  margin: 0.25rem 0 0;
   color: #717477;
   font-size: var(--font-size-control);
-  line-height: 1.5;
+  line-height: 1.25rem;
 }
 
 .app-login .required-note {
   margin: var(--space-2) 0 0;
 }
 
+.app-login-example {
+  margin-top: var(--space-4);
+}
 .app-login-field {
   position: relative;
   border: 1px solid #e1e1e6;
@@ -151,7 +157,7 @@
   cursor: pointer;
   font-weight: 600;
 }
-.app-login-link:hover {
+.app-login-link:enabled:hover {
   color: #4d27cf;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -159,61 +165,25 @@
 .app-login-forgot {
   display: block;
   min-height: var(--control-height);
-  margin-top: 0.25rem;
+  margin: 0.25rem 0 0;
   font-size: var(--font-size-help);
   line-height: 1.5;
 }
-
-.app-login-remember {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-height: var(--control-height);
-  color: #717477;
-  font-size: var(--font-size-control);
-  line-height: 1.5;
-  cursor: pointer;
+.app-login-form app-feedback:not([hidden]) {
+  margin-top: 1rem;
 }
-.app-login-remember input {
-  position: absolute;
-  right: 0;
-  width: 2.75rem;
-  height: 2.75rem;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.app-login-switch {
-  width: 2.75rem;
-  height: 1.5rem;
-  flex-shrink: 0;
-  border: 1px solid #b7b7be;
-  border-radius: 999px;
-  background: #d5d5da;
-  transition: background-color 150ms;
-  pointer-events: none;
-}
-.app-login-switch::after {
-  content: '';
-  display: block;
-  width: calc(1.5rem - 2px);
-  height: calc(1.5rem - 2px);
+.login-spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid rgb(255 255 255 / 45%);
+  border-top-color: white;
   border-radius: 50%;
-  background: var(--color-surface);
-  transition: transform 150ms;
+  animation: login-spin 0.8s linear infinite;
 }
-.app-login-remember input:checked + .app-login-switch {
-  border-color: #6440e8;
-  background: #7852ff;
-}
-.app-login-remember input:checked + .app-login-switch::after {
-  transform: translateX(1.25rem);
-}
-.app-login-remember input:focus-visible + .app-login-switch {
-  outline: 2px solid #7852ff;
-  outline-offset: 3px;
+@keyframes login-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .app-login-submit,
@@ -240,7 +210,7 @@
   background: #7652ff;
   color: var(--color-surface);
 }
-.app-login-submit:hover {
+.app-login-submit:enabled:hover {
   background: #6641ee;
 }
 .app-login-divider {
@@ -264,12 +234,15 @@
   background: #f5f6f7;
   color: #171717;
 }
-.app-login-ufu:hover {
+.app-login-ufu:enabled:hover {
   background: #edeef1;
 }
 .app-login-ufu img {
   position: absolute;
   left: 1rem;
+}
+.app-login button:disabled {
+  cursor: wait;
 }
 .app-login :where(button, a):focus-visible {
   outline: 2px solid #7852ff;
@@ -304,14 +277,14 @@
     padding: 2rem 1.5rem;
   }
   .app-login-heading {
-    margin-bottom: 1.5rem;
+    margin-bottom: 0;
   }
   .app-login-heading h1 {
     font-size: 1.5rem;
   }
 }
 
-@media (max-width: 47.99rem) and (max-height: 30rem) {
+@media (max-width: 47.99rem) and (max-height: sizes.$landscape-height) {
   .app-login-story {
     min-height: 0;
     padding: 0.75rem 1.5rem;
@@ -324,7 +297,7 @@
   }
 }
 
-@media (max-width: 56rem), (pointer: coarse) and (max-height: 30rem) {
+@media (max-width: sizes.$sidebar), (pointer: coarse) and (max-height: sizes.$landscape-height) {
   :host,
   .app-login {
     height: auto;
@@ -338,6 +311,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .login-spinner {
+    animation: none;
+  }
   .app-login *,
   .app-login *::after {
     transition: none;

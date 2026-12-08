@@ -1,0 +1,44 @@
+purpose:
+  stands_in_for: API pedagógica futura, usando exemplos da especificação OpenAPI do repositório.
+  unblocks: Verificação local do FetchBackend, carregamento inicial e tratamento de indisponibilidade.
+assumptions:
+  - id: academic-snapshot
+    status: supported
+    claim: Na simulação, o navegador carrega os sete recursos pedagógicos por HTTP e apresenta a lista de turmas.
+    reason: O carregamento depende da resposta de todos os recursos descritos no contrato.
+    verification: O build local da refatoração (ipb-http) em modo API carregou a lista após login e recarregamento. O Postman retornou 200 nos sete GETs, 200 no login e na restauração da sessão e 204 no logout.
+    source: docs/openapi.yaml, src/app/academic/academic-bootstrap.ts, postman/simulations/ipb-http.sim.yaml
+    updated_at: '2026-12-07'
+  - id: academic-snapshot-retry
+    status: supported
+    claim: Na simulação, uma resposta 503 no carregamento mostra um erro e permite solicitar os dados novamente.
+    reason: O portal exibe a nova tentativa explícita para um snapshot incompleto e mantém a sessão enquanto o servidor responde sem indicar expiração.
+    verification: Na execução ipb-http, o Postman injetou 503 durante o carregamento e a tela exibiu a mensagem de indisponibilidade. Ao trocar para o membro de contrato e clicar em Tentar novamente, o navegador recebeu os sete recursos e exibiu as turmas.
+    source: src/app/core/api/api.interceptors.ts, src/app/layouts/app-layout.html, postman/simulations/ipb-http.sim.yaml
+    updated_at: '2026-12-07'
+  - id: student-registration-http-feedback
+    status: supported
+    claim: Na simulação, o formulário de aluno exibe mensagens próprias e preserva a entrada após respostas HTTP 422 e 503.
+    reason: O interceptor traduz o status em mensagem da interface e o formulário mantém os campos após uma falha de gravação.
+    verification: No build local em modo API, o navegador enviou dois POSTs para a matrícula pelo proxy local. O membro ipb reproduziu os exemplos 422 e 503 do OpenAPI. O texto da resposta ficou fora da interface e o nome digitado permaneceu no formulário.
+    source: docs/openapi.yaml, src/app/core/api/api.interceptors.ts, src/app/features/classes/student-registration.ts
+    updated_at: '2026-12-07'
+  - id: teacher-profile-http-save
+    status: supported
+    claim: Na simulação, a edição do perfil preserva os dados após uma falha HTTP e exibe o cadastro retornado após uma nova tentativa bem-sucedida.
+    reason: O formulário usa o cadastro retornado pelo serviço para atualizar o perfil e o nome da conta.
+    verification: No Chromium em modo API, o portal enviou dois PUTs para o perfil com os mesmos dados. A simulação retornou 503 e 200. A primeira resposta manteve o formulário preenchido e a segunda atualizou o nome exibido. A persistência após recarregar foi verificada no mock local do aplicativo.
+    source: docs/openapi.yaml, src/app/features/profile/profile.ts, tests/portal.e2e.spec.ts
+    updated_at: '2026-12-07'
+  - id: real-api-session
+    status: unknown
+    claim: O backend autoriza e revoga a sessão com cookie e aplica as políticas de origem e proteção contra CSRF.
+    reason: A simulação reproduz exemplos por rota e a execução local usou proxy na mesma origem do frontend.
+    verification: O fluxo HTTP foi exercitado com respostas simuladas. Cookie, CORS, CSRF e concorrência aguardam o backend.
+    source: docs/openapi.yaml, src/app/core/api/api.interceptors.ts
+    updated_at: '2026-12-07'
+fingerprints:
+  - id: ipb-http
+    date: '2026-12-07'
+    commit: af389384bb52810d1ea79ccce7f792ace80df872 # com alterações locais da refatoração
+    cli: '1.75.0'

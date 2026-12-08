@@ -10,13 +10,23 @@ import { RouterLink } from '@angular/router';
 import type { HistoryRecord } from './history.store';
 import { ClassesStore } from '../classes/classes.store';
 import { AssessmentsStore } from '../assessments/assessments.store';
-import { lessonTypes } from '../../core/models/domain';
+import { lessonTypes } from '../../domain/models';
 import { formatDate } from '../../shared/utils/dates';
 import { LessonTabs } from '../lessons/lesson-tabs';
 @Component({
   selector: 'app-record-details',
   host: { '[class.tabular]': "record().tipo !== 'aula'" },
-  imports: [OverviewCard, Pagination, ListHeader, DataTable, PersonAvatar, Badge, Action, RouterLink, LessonTabs],
+  imports: [
+    OverviewCard,
+    Pagination,
+    ListHeader,
+    DataTable,
+    PersonAvatar,
+    Badge,
+    Action,
+    RouterLink,
+    LessonTabs,
+  ],
   templateUrl: './record-details.html',
   styleUrl: './record-details.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

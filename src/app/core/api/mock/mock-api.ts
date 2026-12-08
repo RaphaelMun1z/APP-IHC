@@ -2,19 +2,24 @@ import { Injectable, inject } from '@angular/core';
 import { HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import type { HttpRequest } from '@angular/common/http';
 import { MockSession } from './mock-session';
-import { MockClassesRepository } from './classes.repository';
-import { MockLessonsRepository } from './lessons.repository';
-import { MockAttendanceRepository } from './attendance.repository';
-import { MockAssessmentsRepository } from './assessments.repository';
-import { MockCatalogRepository } from './catalog.repository';
-import { demoTeacher } from '../../data/demo-data';
-import { initializeDemoData } from '../../data/demo-migration';
-import { StorageService } from '../../data/storage.service';
-import { isAssessments, isAttendance, isClass, isLessons, isMeetingList } from '../../data/validators';
-import type { LessonRequest, ListResponse, StudentRequest } from '../contracts';
+import { MockClassesRepository } from './repositories/classes.repository';
+import { MockLessonsRepository } from './repositories/lessons.repository';
+import { MockAttendanceRepository } from './repositories/attendance.repository';
+import { MockAssessmentsRepository } from './repositories/assessments.repository';
+import { MockCatalogRepository } from './repositories/catalog.repository';
+import { demoTeacher } from './data/demo-data';
+import { initializeDemoData } from './data/demo-migration';
+import { StorageService } from './data/storage.service';
+import { isAssessments, isAttendance, isClass, isLessons, isMeetingList } from './data/validators';
+import type {
+  LessonRequest,
+  ListResponse,
+  StudentRequest,
+  TeacherProfileRequest,
+} from '../contracts';
 import { ApiFailure } from '../contracts';
-import type { AttendanceData, SchoolClass, StudentAssessment } from '../../models/domain';
-import { studentFields } from '../../models/domain';
+import type { AttendanceData, SchoolClass, StudentAssessment } from '../../../domain/models';
+import { studentFields } from '../../../domain/models';
 
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -35,6 +40,13 @@ function studentBody(value: unknown): StudentRequest {
     input[field] = entry;
   }
   return input;
+}
+function teacherProfileBody(value: unknown): TeacherProfileRequest {
+  if (!object(value) || Object.keys(value).length !== 3) return badRequest();
+  const { nome, email, telefone } = value;
+  if (typeof nome !== 'string' || typeof email !== 'string' || typeof telefone !== 'string')
+    return badRequest();
+  return { nome, email, telefone };
 }
 function classBody(value: unknown, id: string): SchoolClass {
   if (!object(value)) return badRequest();
@@ -137,9 +149,9 @@ export class MockApi {
       )
         return badRequest();
       try {
-        const teacher = inject(MockCatalogRepository).records().professores.find(
-          ({ id }) => id === demoTeacher.id,
-        );
+        const teacher = inject(MockCatalogRepository)
+          .records()
+          .professores.find(({ id }) => id === demoTeacher.id);
         this.auth.login(body['username'], body['password'], teacher ?? demoTeacher);
       } catch (error: unknown) {
         if (error instanceof Error && error.message === 'Usuário ou senha incorretos.')
@@ -148,16 +160,28 @@ export class MockApi {
       }
       return reply(this.auth.user());
     }
-    if (!this.auth.user())
+    const user = this.auth.user();
+    if (!user)
       throw new ApiFailure(401, {
         code: 'UNAUTHENTICATED',
         message: 'Entre na sua conta para continuar.',
       });
-    if (path === '/auth/session' && method === 'GET') return reply(this.auth.user());
+    if (path === '/auth/session' && method === 'GET') {
+      // The saved catalog is the source of the name after a profile update.
+      const teacher =
+        user.perfil === 'professor'
+          ? inject(MockCatalogRepository)
+              .records()
+              .professores.find(({ id }) => id === user.id)
+          : undefined;
+      return reply(teacher ? { ...user, nome: teacher.nome } : user);
+    }
     if (path === '/auth/session' && method === 'DELETE') {
       this.auth.logout();
       return reply(null, 204);
     }
+    if (path === '/perfil' && method === 'PUT')
+      return reply(inject(MockCatalogRepository).updateProfile(teacherProfileBody(body)));
 
     const classes = inject(MockClassesRepository);
     const lessons = inject(MockLessonsRepository);

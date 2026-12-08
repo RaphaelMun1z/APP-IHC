@@ -1,0 +1,11 @@
+.academic-content {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.academic-content > router-outlet {
+  display: none;
+}

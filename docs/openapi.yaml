@@ -14,6 +14,8 @@ security:
 tags:
   - name: Autenticação
     description: Operações de autenticação.
+  - name: Perfil
+    description: Dados da conta.
   - name: Catálogo
     description: Operações de catálogo.
   - name: Alunos
@@ -208,6 +210,89 @@ paths:
               example:
                 code: MOCK_FAILURE
                 message: Falha simulada na API.
+  /perfil:
+    put:
+      operationId: updateTeacherProfile
+      summary: Atualizar o perfil do professor autenticado
+      description:
+        Atualiza o nome e os contatos do professor identificado pela sessão. Preserva o identificador e o CPF do cadastro.
+        O nome atualizado também é retornado nas próximas consultas de sessão.
+      tags:
+        - Perfil
+      x-authorized-role: [professor]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherProfileRequest'
+            example:
+              nome: João Batista Silva
+              email: joao.silva@example.invalid
+              telefone: '(34) 99999-0101'
+      responses:
+        '200':
+          description: Cadastro atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Teacher'
+              example:
+                id: professor-01
+                nome: João Batista Silva
+                email: joao.silva@example.invalid
+                telefone: '(34) 99999-0101'
+        '400':
+          description: Estrutura da requisição inválida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example: { code: INVALID_REQUEST, message: Formato da requisição inválido. }
+        '401':
+          description: Sessão ausente ou expirada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example: { code: UNAUTHENTICATED, message: Entre na sua conta para continuar. }
+        '403':
+          description: A sessão não pertence a um professor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example: { code: FORBIDDEN, message: Apenas professores podem editar este perfil. }
+        '404':
+          description: Cadastro do professor não encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example: { code: NOT_FOUND, message: Cadastro do professor não encontrado. }
+        '409':
+          description: E-mail já usado por outro professor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example: { code: CONFLICT, message: Já existe um professor com esse e-mail. }
+        '422':
+          description: Nome em branco, e-mail inválido ou limite de caracteres excedido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example: { code: DOMAIN_ERROR, message: Informe um e-mail válido. }
+        '503':
+          description: Armazenamento indisponível.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: LOCAL_STORAGE_UNAVAILABLE
+                message: Não foi possível salvar. Verifique o armazenamento do navegador e tente novamente.
   /catalogo:
     get:
       operationId: getCatalog
@@ -288,7 +373,13 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CatalogRegistration'
-            example: { tipo: curso, nome: Ciência da Computação, area: Tecnologia, cargaHorariaTotal: 3200 }
+            example:
+              {
+                tipo: curso,
+                nome: Ciência da Computação,
+                area: Tecnologia,
+                cargaHorariaTotal: 3200,
+              }
       responses:
         '201':
           description: Catálogo atualizado.
@@ -298,11 +389,23 @@ paths:
                 $ref: '#/components/schemas/Catalog'
               example:
                 cursos:
-                  - { id: curso-01, nome: Ciência da Computação, area: Tecnologia, cargaHorariaTotal: 3200, coordenadorId: coordenador-01, modulos: [] }
+                  - {
+                      id: curso-01,
+                      nome: Ciência da Computação,
+                      area: Tecnologia,
+                      cargaHorariaTotal: 3200,
+                      coordenadorId: coordenador-01,
+                      modulos: [],
+                    }
                 professores: []
                 criterios: []
                 coordenadores:
-                  - { id: coordenador-01, nome: Coordenação Pedagógica, cpf: '00000000000', email: coordenacao@example.invalid }
+                  - {
+                      id: coordenador-01,
+                      nome: Coordenação Pedagógica,
+                      cpf: '00000000000',
+                      email: coordenacao@example.invalid,
+                    }
         '403':
           description: Ação reservada à coordenação.
           content:
@@ -2286,6 +2389,23 @@ components:
             cpf: { type: string }
             email: { type: string, format: email }
             telefone: { type: string }
+    TeacherProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [nome, email, telefone]
+      properties:
+        nome:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          type: string
+          maxLength: 150
+          description: Endereço de e-mail válido. Envie uma string vazia para remover o contato.
+        telefone:
+          type: string
+          maxLength: 150
+          description: Telefone de contato. Envie uma string vazia para remover o contato.
     Coordinator:
       allOf:
         - $ref: '#/components/schemas/Person'
@@ -2538,14 +2658,15 @@ components:
     AttendanceDay:
       type: object
       additionalProperties:
-        type:
-          - string
-          - 'null'
-        enum:
-          - presente
-          - falta
-          - null
-      description: Mapa de ID do aluno para presença/falta/null. null limpa a marca.
+        oneOf:
+          - enum: [presente, falta, null]
+          - type: object
+            required: [status, justificativa]
+            additionalProperties: false
+            properties:
+              status: { const: falta }
+              justificativa: { type: string, minLength: 1, maxLength: 1000 }
+      description: Mapa de alunos para marcações. Uma falta pode incluir justificativa. null limpa a marca.
     AttendanceDays:
       type: object
       propertyNames:

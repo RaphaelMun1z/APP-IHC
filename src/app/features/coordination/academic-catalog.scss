@@ -1,14 +1,5 @@
-.academic-content {
-  display: grid;
-  align-content: start;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-  overflow-wrap: anywhere;
-}
-.academic-content > * {
-  width: min(100%, 52rem);
-  margin-inline: auto;
-}
+@use 'coordination-view';
+
 details {
   border-bottom: 1px solid var(--color-border);
   padding-block: 0.25rem;

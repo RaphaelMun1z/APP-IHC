@@ -1,64 +1,6 @@
-import { ChangeDetectionStrategy, Component, Injectable, computed, inject, signal } from '@angular/core';
-
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
+import { ConfirmDialogService } from './confirm-dialog.service';
 import { Modal } from './modal';
-
-type ConfirmChoice = 'cancel' | 'confirm' | 'save';
-
-interface ConfirmOptions {
-  title?: string;
-  cancelLabel?: string;
-  confirmLabel?: string;
-  confirmIcon?: string;
-  saveLabel?: string;
-  items?: readonly string[];
-  itemNoun?: string;
-}
-
-interface ConfirmRequest {
-  title: string;
-  message: string;
-  cancelLabel: string;
-  confirmLabel: string;
-  confirmIcon: string;
-  saveLabel?: string;
-  items: readonly string[];
-  moreCount: number;
-  itemNoun: string;
-  resolve: (choice: ConfirmChoice) => void;
-}
-
-@Injectable({ providedIn: 'root' })
-export class ConfirmDialogService {
-  readonly request = signal<ConfirmRequest | null>(null);
-
-  async confirm(message: string, options: ConfirmOptions = {}): Promise<boolean> {
-    return (await this.choose(message, options)) === 'confirm';
-  }
-
-  choose(message: string, options: ConfirmOptions): Promise<ConfirmChoice> {
-    this.answer('cancel');
-    return new Promise((resolve) => {
-      this.request.set({
-        title: options.title ?? 'Confirmar ação',
-        message,
-        cancelLabel: options.cancelLabel ?? 'Cancelar',
-        confirmLabel: options.confirmLabel ?? 'Confirmar',
-        confirmIcon: options.confirmIcon ?? 'check',
-        saveLabel: options.saveLabel,
-        items: (options.items ?? []).slice(0, 10),
-        moreCount: Math.max(0, (options.items?.length ?? 0) - 10),
-        itemNoun: options.itemNoun ?? 'itens',
-        resolve,
-      });
-    });
-  }
-
-  answer(choice: ConfirmChoice): void {
-    const request = this.request();
-    this.request.set(null);
-    request?.resolve(choice);
-  }
-}
 
 @Component({
   selector: 'app-confirm-dialog',
@@ -68,103 +10,182 @@ export class ConfirmDialogService {
       <app-modal
         [open]="true"
         [confirmation]="true"
-        [compact]="true"
         [title]="request.title"
-        [showCloseButton]="!request.saveLabel"
-        [descriptionId]="request.message ? 'confirm-dialog-message' : undefined"
-        (closed)="answer($event)"
+        descriptionId="confirm-dialog-description"
+        (closed)="service.answer(request, $event)"
       >
-        @if (request.message) {
-          <p class="confirm-copy" id="confirm-dialog-message">{{ request.message }}</p>
-        }
-        @if (request.items.length) {
-          <ul class="confirm-items" aria-label="Registros que serão excluídos">
-            @for (item of request.items; track item) {
-              <li>{{ item }}</li>
-            }
-          </ul>
-          @if (request.moreCount) {
-            <p class="confirm-more">E mais {{ request.moreCount }} {{ request.itemNoun }}.</p>
+        <div
+          modal-illustration
+          class="confirm-illustration"
+          [class.is-destructive]="request.destructive && !request.saveLabel"
+          aria-hidden="true"
+        >
+          @if (request.confirmIcon === 'delete') {
+            <span class="trash-lid"></span>
+            <span class="trash-bin"><span></span></span>
+          } @else {
+            <span class="material-symbols-outlined">{{ request.confirmIcon ?? 'edit_note' }}</span>
           }
-        }
-        <form class="confirm-actions" [class.with-save]="request.saveLabel" method="dialog">
-          <button class="app-button form-action" type="submit" value="cancel">
+          <span class="illustration-ground"></span>
+        </div>
+        <p class="confirm-copy" id="confirm-dialog-description">{{ request.description }}</p>
+        <form class="confirm-actions" method="dialog">
+          @if (request.saveLabel) {
+            <button class="app-button form-action discard" type="submit" value="confirm">
+              {{ request.confirmLabel }}
+            </button>
+          }
+          <button
+            class="app-button form-action"
+            type="submit"
+            value="cancel"
+            data-dialog-initial-focus
+          >
             {{ request.cancelLabel }}
           </button>
           @if (request.saveLabel; as saveLabel) {
             <button class="app-button form-action primary" type="submit" value="save">
               {{ saveLabel }}
             </button>
+          } @else {
+            <button
+              class="app-button form-action"
+              [class.danger]="request.destructive"
+              [class.primary]="!request.destructive"
+              type="submit"
+              value="confirm"
+            >
+              {{ request.confirmLabel }}
+            </button>
           }
-          <button class="app-button form-action danger" type="submit" value="confirm">
-            @if (!request.saveLabel) {
-              <span class="material-symbols-outlined" aria-hidden="true">{{ request.confirmIcon }}</span>
-            }
-            {{ request.confirmLabel }}
-          </button>
         </form>
       </app-modal>
     }
   `,
   styles: `
-    .confirm-copy {
-      margin: 0;
-      line-height: 1.55;
-    }
-    .confirm-items {
+    .confirm-illustration {
+      --illustration-color: var(--color-primary);
+      position: relative;
       display: grid;
-      gap: 0.375rem;
-      max-height: 13rem;
-      margin: 0.875rem 0 0;
-      padding: 0;
-      overflow: auto;
-      list-style: none;
+      place-items: center;
+      width: 12rem;
+      max-width: 100%;
+      height: clamp(6rem, 29vw, 9.25rem);
+      color: var(--illustration-color);
     }
-    .confirm-items li {
-      padding: 0.5rem 0.75rem;
-      border: 1px solid #e2e8f0;
-      border-radius: var(--radius-control);
-      background: #f8fafc;
-      font-size: 0.875rem;
+    .confirm-illustration.is-destructive {
+      --illustration-color: #f33340;
     }
-    .confirm-more {
-      margin: 0.625rem 0 0;
-      color: #64748b;
-      font-size: 0.8125rem;
+    .confirm-illustration::before,
+    .confirm-illustration::after {
+      position: absolute;
+      font-weight: 700;
+      line-height: 1;
+      content: '+';
+    }
+    .confirm-illustration::before {
+      inset: 18% auto auto 17%;
+    }
+    .confirm-illustration::after {
+      inset: 0 17% auto auto;
+    }
+    .confirm-illustration .material-symbols-outlined {
+      font-size: clamp(3.75rem, 16vw, 5.25rem);
+    }
+    .trash-lid {
+      position: absolute;
+      top: 23%;
+      width: 4.7rem;
+      height: 0.8rem;
+      border-radius: 0.55rem 0.55rem 0.14rem 0.14rem;
+      background: currentColor;
+      transform: rotate(-10deg);
+    }
+    .trash-lid::before {
+      position: absolute;
+      top: -0.52rem;
+      left: 32%;
+      width: 36%;
+      height: 0.65rem;
+      border: 0.28rem solid currentColor;
+      border-radius: 0.38rem 0.38rem 0 0;
+      content: '';
+    }
+    .trash-bin {
+      position: absolute;
+      top: 39%;
+      width: 4rem;
+      height: 48%;
+      border-radius: 0.18rem 0.18rem 0.9rem 0.9rem;
+      background: currentColor;
+      clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%);
+    }
+    .trash-bin::before,
+    .trash-bin::after,
+    .trash-bin span {
+      position: absolute;
+      inset: 14% auto 14% calc(50% - 0.13rem);
+      width: 0.26rem;
+      border-radius: 1rem;
+      background: var(--color-surface);
+      content: '';
+    }
+    .trash-bin::before {
+      transform: translateX(-0.8rem);
+    }
+    .trash-bin::after {
+      transform: translateX(0.8rem);
+    }
+    .illustration-ground {
+      position: absolute;
+      bottom: 0;
+      width: 78%;
+      height: 0.55rem;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.1;
+    }
+    .confirm-copy {
+      max-width: 42ch;
+      margin-inline: auto;
+      color: var(--color-secondary-text);
+      font-size: var(--font-size-control);
+      line-height: 1.5;
+      text-align: center;
     }
     .confirm-actions {
-      --form-action-width: 100%;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      display: flex;
+      justify-content: flex-end;
       gap: var(--space-2);
       margin-top: var(--space-6);
     }
-    .confirm-actions.with-save {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .confirm-actions:first-child {
-      margin-top: 0;
-    }
     .confirm-actions button {
+      width: auto;
       min-width: 0;
-      padding-inline: var(--space-2);
+      min-height: var(--control-height);
+      padding: var(--space-2) var(--space-3);
       overflow-wrap: anywhere;
     }
-    .confirm-actions .material-symbols-outlined {
-      font-size: 1.125rem;
+    .confirm-actions .discard {
+      margin-inline-end: auto;
+      border-color: transparent;
+      background: transparent;
+      color: var(--color-danger);
     }
-
+    .confirm-actions .discard:hover {
+      background: var(--color-danger-surface);
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfirmDialog {
-  private readonly confirm = inject(ConfirmDialogService);
+  readonly service = inject(ConfirmDialogService);
   readonly requests = computed(() => {
-    const request = this.confirm.request();
+    const request = this.service.request();
     return request ? [request] : [];
   });
 
-  answer(choice: string): void {
-    this.confirm.answer(choice === 'confirm' || choice === 'save' ? choice : 'cancel');
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.service.dismiss());
   }
 }

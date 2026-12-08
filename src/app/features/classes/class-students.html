@@ -1,0 +1,80 @@
+<main class="app-page context-panel">
+  @if (group(); as group) {
+    <section class="surface data-panel student-data-panel" aria-label="Tabela de alunos">
+      <app-list-header
+        title="Alunos matriculados"
+        [count]="students().length"
+        singular="aluno"
+        plural="alunos"
+      />
+      <app-data-table label="Alunos matriculados na turma">
+        <table class="students-table">
+          <caption class="sr-only">
+            Alunos, situação de matrícula, faltas e ações disponíveis
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Aluno</th>
+              <th scope="col">Status</th>
+              <th scope="col">Faltas</th>
+              <th scope="col" class="actions-cell">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (student of visibleStudents(); track student.id) {
+              <tr>
+                <th scope="row">
+                  <span class="person-name"
+                    ><app-person-avatar [name]="student.nome" />{{ student.nome }}</span
+                  >
+                </th>
+                <td><app-badge tone="success">Matriculado</app-badge></td>
+                <td>{{ absences()[student.id] ?? 0 }}</td>
+                <td class="actions-cell">
+                  <div class="row-actions">
+                    @if (group.ativa) {
+                      <a
+                        appAction="edit"
+                        class="icon-button"
+                        [routerLink]="['/turmas', group.id, 'alunos', student.id, 'editar']"
+                        [queryParams]="{ retorno: currentUrl }"
+                        title="Editar aluno"
+                        [attr.aria-label]="'Editar aluno ' + student.nome"
+                      ></a>
+                      <button
+                        appAction="delete"
+                        class="icon-button danger"
+                        type="button"
+                        [title]="
+                          group.alunoIds.length <= 1
+                            ? 'A turma deve ter pelo menos um aluno'
+                            : 'Excluir matrícula'
+                        "
+                        [attr.aria-label]="'Excluir matrícula de ' + student.nome"
+                        [disabled]="group.alunoIds.length <= 1"
+                        (click)="removeStudent(group.id, student.id)"
+                      ></button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="app-empty">Nenhum aluno matriculado.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-data-table>
+      <app-pagination
+        [total]="students().length"
+        [page]="studentPaging.current()"
+        [size]="studentPaging.size()"
+        (pageChange)="studentPaging.page.set($event)"
+        (sizeChange)="studentPaging.resize($event)"
+      />
+    </section>
+    <app-feedback [message]="message()" [error]="true" />
+    <app-feedback [message]="notice()" />
+  }
+</main>

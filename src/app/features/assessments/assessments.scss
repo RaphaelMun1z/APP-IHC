@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as sizes;
+
 .avaliacao-lessons-table {
   min-width: 40rem;
 }
@@ -82,20 +84,20 @@
 .evaluation-dot.no {
   color: #991b1b;
 }
-@media (max-height: 40rem) {
+@media (max-height: sizes.$compact-height) {
   .legacy-assessments {
     max-height: none;
     overflow: visible;
   }
 }
-@media (max-width: 48rem) {
+@media (max-width: sizes.$tablet) {
   .avaliacao-table .student-cell {
     min-width: 9rem;
     max-width: 9rem;
   }
 }
 
-@media (max-width: 36rem) {
+@media (max-width: sizes.$mobile) {
   .avaliacao-table .student-cell {
     position: static;
   }

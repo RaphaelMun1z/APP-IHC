@@ -1,13 +1,13 @@
 ﻿import { Injectable, computed, inject } from '@angular/core';
 import { tap } from 'rxjs';
-import { DataState } from '../../core/api/data-state';
+import { AcademicState } from '../../academic/academic-state';
 import { RequestState } from '../../core/api/request-state';
 import type {
   Assessment,
   AssessmentData,
   AssessmentMark,
   StudentAssessment,
-} from '../../core/models/domain';
+} from '../../domain/models';
 import { ClassesStore } from '../classes/classes.store';
 import { LessonsStore } from '../lessons/lessons.store';
 import { AssessmentsApi } from './assessments.api';
@@ -15,22 +15,32 @@ export function nextAssessment(mark: AssessmentMark): AssessmentMark {
   return mark === null ? 'ok' : mark === 'ok' ? 'nao-ok' : null;
 }
 
+function classDateKey(classId: string, date: string): string {
+  return `${classId}/${date}`;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AssessmentsStore {
-  private readonly state = inject(DataState);
+  private readonly state = inject(AcademicState);
   private readonly classes = inject(ClassesStore);
   private readonly lessons = inject(LessonsStore);
   private readonly api = inject(AssessmentsApi);
   private readonly requests = inject(RequestState);
+  private readonly legacyByDate = computed(
+    () =>
+      new Map(this.state.unlinked().map((item) => [classDateKey(item.classId, item.date), item])),
+  );
+  private readonly lessonDates = computed(
+    () =>
+      new Set(this.lessons.records().map((lesson) => classDateKey(lesson.turmaId, lesson.data))),
+  );
   readonly records = computed<AssessmentData>(() => {
     const records: Record<string, Assessment> = {};
+    const saved = this.state.assessments();
     for (const lesson of this.lessons.records()) {
-      const legacy = this.state
-        .unlinked()
-        .find((item) => item.classId === lesson.turmaId && item.date === lesson.data);
+      const legacy = this.legacyByDate().get(classDateKey(lesson.turmaId, lesson.data));
       const value =
-        this.state.assessments()[lesson.id] ??
-        (legacy ? { ...legacy.assessment, lessonId: lesson.id } : undefined);
+        saved[lesson.id] ?? (legacy ? { ...legacy.assessment, lessonId: lesson.id } : undefined);
       if (value) records[lesson.id] = value;
     }
     return records;
@@ -41,26 +51,25 @@ export class AssessmentsStore {
       .filter(
         (item) =>
           this.classes.get(item.classId) &&
-          !this.lessons
-            .records()
-            .some((lesson) => lesson.turmaId === item.classId && lesson.data === item.date),
+          !this.lessonDates().has(classDateKey(item.classId, item.date)),
       ),
   );
   get criteria() {
     return this.state.catalog().criterios;
   }
-  readonly migrationMessage = this.state.migrationMessage.asReadonly();
+  readonly migrationMessage = this.state.migrationMessage;
   roster(lessonId: string): readonly StudentAssessment[] {
-    const lesson = this.lessons.records().find((item) => item.id === lessonId);
+    const lesson = this.lessons.get(lessonId);
     if (!lesson) return [];
-    const previous = this.records()[lessonId]?.alunos ?? [];
+    const saved = this.records()[lessonId]?.alunos ?? [];
+    const previous = new Map(saved.map((student) => [student.id, student.avaliacoes]));
     return this.classes.roster(lesson.turmaId).map((student) => ({
       id: student.id,
       nome: student.nome,
       avaliacoes: Object.fromEntries(
         this.criteria.map((criterion) => [
           criterion.id,
-          previous.find((item) => item.id === student.id)?.avaliacoes[criterion.id] ?? null,
+          previous.get(student.id)?.[criterion.id] ?? null,
         ]),
       ),
     }));
@@ -69,11 +78,13 @@ export class AssessmentsStore {
     await this.requests.mutate(
       this.api.save(lessonId, { alunos: values }).pipe(
         tap((saved) => {
-          this.state.assessments.update((records) => ({ ...records, [saved.lessonId]: saved }));
-          const lesson = this.lessons.records().find((item) => item.id === saved.lessonId);
-          this.state.unlinked.update((items) =>
-            items.filter((item) => item.classId !== lesson?.turmaId || item.date !== lesson?.data),
-          );
+          const lesson = this.lessons.get(saved.lessonId);
+          this.state.update(({ assessments, unlinked }) => ({
+            assessments: { ...assessments, [saved.lessonId]: saved },
+            unlinked: unlinked.filter(
+              (item) => item.classId !== lesson?.turmaId || item.date !== lesson?.data,
+            ),
+          }));
         }),
       ),
     );

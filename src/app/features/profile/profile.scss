@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as sizes;
+
 .profile-page {
   display: flex;
   align-items: stretch;
@@ -92,11 +94,17 @@
   content: '';
 }
 
-.profile-classes-link {
-  justify-self: start;
+.profile-edit {
+  margin-inline: 0;
 }
 
-@media (max-width: 48rem) {
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (max-width: sizes.$tablet) {
   .profile-page {
     padding: 0;
   }
@@ -111,4 +119,8 @@
   }
 }
 
-.profile-card { min-height: 0; overflow: auto; overflow-wrap: anywhere; }
+.profile-card {
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

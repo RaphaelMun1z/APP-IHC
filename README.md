@@ -1,6 +1,6 @@
 # IPB
 
-Aplicação pedagógica em Angular para gestão de turmas, registro de aulas, frequência, avaliação observacional e auditoria. A identidade visual original, os assets e os dados locais foram mantidos.
+Aplicação pedagógica em Angular para gestão de turmas, registro de aulas, frequência, avaliação observacional e auditoria.
 
 ## Executar
 
@@ -53,9 +53,17 @@ O build cria `404.html` junto ao `index.html` e restaura a rota original antes d
 ```sh
 npm run build
 npm run lint
+npm run typecheck
 npm run format:check
 npm audit
 ```
+
+```sh
+npx playwright install chromium
+npm test
+```
+
+O Playwright executa testes unitários, integração de persistência e fluxos de navegador contra o build de produção. Use `npm run test:unit` para executar os testes sem navegador e `npm run test:e2e` para executar somente o portal.
 
 O build de produção fica em `dist/ipb-app/browser`. Para examiná-lo localmente:
 
@@ -70,38 +78,40 @@ Abra `http://127.0.0.1:4175`. Em hospedagens estáticas, configure o fallback da
 ```text
 src/
   app/
+    academic/         snapshot pedagógico, carregamento e catálogo compartilhado
     core/
-      api/            contratos, interceptors, estado e fonte mock
+      api/            transporte HTTP, contratos e estado das requisições
+        mock/         repositórios, dados e migrações demonstrativas
       auth/           autenticação HTTP, sessão e guards de acesso
-      data/           persistência, validação e catálogo demonstrativo
-      models/         contratos do domínio pedagógico compartilhado
-      navigation/     proteção de alterações não salvas
+      navigation/     retorno, rascunhos e proteção de alterações não salvas
+    domain/           tipos, horários, matrículas e regras pedagógicas puras
     features/
       auth/           login
-      classes/        turmas, alunos e regras de acesso às turmas
-      lessons/        formulário de aula em três etapas
-      attendance/     calendário de frequência e marcações
+      classes/        turmas, alunos e consulta de CEP
+      lessons/        edição de aula e navegação do registro
+      attendance/     calendário, rascunho e chamada
       assessments/    avaliação por aluno e critério
       history/        projeção e detalhes dos registros
-      coordination/   gestão, criação, edição e arquivamento
-    layouts/          navegação lateral e opções da conta
-    shared/           feedback, diálogo, página 404 e utilitários
-  environments/       alternância mock/api, URL base, timeout e latência
-  styles/             SCSS global, tokens e regra responsiva compartilhada
-public/assets/        imagens originais
+      coordination/   gestão de turmas, catálogo, cadastros e vínculos
+      profile/        conta e horas-aula
+    layouts/          estrutura do portal, cabeçalho e navegação
+    shared/           componentes visuais e utilitários
+  environments/       modo mock ou API, URL base, timeout e latência
+  styles/             SCSS global, tokens e breakpoints
+public/assets/        imagens e ícones
+tests/                testes unitários, integração e navegador
 scripts/              preview, build e simulação de transporte
 docs/                 especificação OpenAPI 3.1
-postman/simulations/   simulação opcional de transporte HTTP local
+postman/simulations/  simulação HTTP local
 ```
 
 ## Decisões arquiteturais
 
-- Componentes standalone com `OnPush`, Signals e renderização zoneless padrão do Angular. Os templates usam `@if`, `@for`, `@switch`, bindings e eventos Angular.
-- Cada funcionalidade tem seus componentes, estilos e, quando há regras/dados próprios, um store injetável. A agregação da auditoria consulta os stores de aula, frequência e avaliação. O serviço de turmas centraliza o acesso às turmas e a exclusão dos registros associados, sem dependências circulares.
-- Contratos usados por várias funcionalidades ficam em `core/models`; o catálogo preserva cursos, módulos, professores, critérios e alunos existentes. Formulários de edição usam Reactive Forms tipados. `computed` calcula estados derivados sem acesso ao armazenamento; `effect` só sincroniza a API nativa do diálogo. `toSignal` acompanha mudanças do formulário sem subscriptions manuais.
-- Angular Router carrega páginas sob demanda. Guards protegem sessão, existência da turma e saída de formulários alterados. URLs antigas como `/registro-aula.html?turma=6a` continuam funcionando e preservam os parâmetros. Rotas desconhecidas exibem uma página 404.
-- SCSS encapsulado mantém os estilos das telas. Tokens centralizam a paleta e os valores globais. Tailwind, Flowbite, scripts de montagem de HTML e arquivos estáticos substituídos foram removidos. Nos celulares, as colunas fixas das tabelas foram ajustadas para permitir acessar as marcações.
-- Os componentes usam stores de aplicação, que chamam serviços por domínio com HttpClient. Interceptors funcionais centralizam credenciais, timeout, erros e seleção da fonte. Em modo mock, repositórios preservam as regras e transações da persistência anterior. Em modo api, as mesmas requisições seguem para o servidor. A auditoria continua uma projeção dos snapshots HTTP; não há backend implementado nem repetição automática de mutações.
+- Componentes standalone com `OnPush`, Signals e renderização zoneless. As telas chamam stores por funcionalidade e os stores atualizam em conjunto os dados relacionados em `AcademicState`. A auditoria combina os registros de aula, frequência e avaliação a partir desse estado.
+- As regras compartilhadas de horários, matrículas e aulas ficam em `domain`. A persistência demonstrativa fica no adaptador mock, carregado sob demanda pelo interceptor. O modo API usa os mesmos contratos e envia as requisições ao backend configurado.
+- O Angular Router carrega as telas sob demanda. Os guards verificam sessão e acesso a turmas. As telas de edição confirmam a saída quando há dados pendentes, inclusive ao navegar para outro registro pelo histórico do navegador. As URLs legadas com `.html` preservam seus parâmetros.
+- Os filtros mensais de frequência ficam na URL. A chamada de uma aula abre a data do registro e oferece acesso à visão mensal da turma.
+- O SCSS encapsulado usa tokens de cor, tipografia, espaçamento e breakpoints. As animações usam recursos nativos do navegador e respeitam a preferência por redução de movimento.
 
 ## Dados e compatibilidade
 

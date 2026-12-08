@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as sizes;
+
 .class-tabs-toolbar {
   display: flex;
   flex: none;
@@ -16,7 +18,7 @@
   margin-left: auto;
 }
 
-@media (max-width: 64rem) {
+@media (max-width: sizes.$notebook) {
   .class-tabs-toolbar {
     flex-wrap: wrap;
     padding-right: 0.875rem;
@@ -27,13 +29,13 @@
   }
 }
 
-@media (max-width: 64rem), (pointer: coarse) {
+@media (max-width: sizes.$notebook), (pointer: coarse) {
   .class-tabs-toolbar .class-toolbar-action {
     min-height: var(--control-height);
   }
 }
 
-@media (max-width: 36rem) {
+@media (max-width: sizes.$mobile) {
   .class-toolbar-action {
     width: 100%;
   }

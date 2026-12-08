@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as sizes;
+
 :host {
   display: block;
   height: 100dvh;
@@ -18,7 +20,7 @@ main {
   gap: var(--space-4);
 }
 
-@media (max-width: 56rem), (pointer: coarse) and (max-height: 30rem) {
+@media (max-width: sizes.$sidebar), (pointer: coarse) and (max-height: sizes.$landscape-height) {
   :host,
   .not-found-page {
     height: auto;

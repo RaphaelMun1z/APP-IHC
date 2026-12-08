@@ -1,3 +1,5 @@
+@use '../../../styles/breakpoints' as sizes;
+
 .attendance-period {
   margin: 0;
   color: var(--color-secondary-text);
@@ -23,13 +25,26 @@
   min-width: 64rem;
   text-align: center;
 }
+.presencas-table.lesson-call {
+  min-width: 0;
+}
+.lesson-call .summary-column {
+  white-space: normal;
+}
+.attendance-month-link {
+  color: var(--color-primary-hover);
+  font-size: var(--font-size-control);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
 .presencas-table .student-column {
   position: sticky;
   left: 0;
   z-index: 2;
   min-width: 12rem;
   text-align: left;
-  background: white;
+  background: var(--color-surface);
 }
 .presencas-table thead .student-column {
   z-index: 4;
@@ -66,9 +81,9 @@
 }
 .attendance-edit-toggle {
   display: inline-flex;
-  width: 1.5rem;
-  height: 1.5rem;
-  min-height: 1.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 1.75rem;
   margin-top: 0.25rem;
 }
 .attendance-edit-toggle.active {
@@ -97,6 +112,43 @@
   background: #fee2e2;
   color: #991b1b;
 }
+.attendance-mark.justified {
+  background: #fef3c7;
+  color: #92400e;
+}
+.attendance-justify {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2.25rem;
+  border: 0;
+  background: transparent;
+  color: #991b1b;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.attendance-justify.justified {
+  color: #92400e;
+}
+.attendance-justify:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.status-dot.is-justified {
+  background: #d97706;
+}
+.justification-field {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.justification-field textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  resize: vertical;
+}
 .status-dot {
   display: inline-block;
   width: 0.5rem;
@@ -110,15 +162,18 @@
 .status-dot.is-absent {
   background: #dc2626;
 }
-@media (max-width: 48rem) {
+@media (max-width: sizes.$tablet) {
   .presencas-table .student-column {
     min-width: 9rem;
     max-width: 9rem;
   }
 }
 
-@media (max-width: 36rem) {
+@media (max-width: sizes.$mobile) {
   .presencas-table .student-column {
     position: static;
+  }
+  .lesson-call .student-column {
+    min-width: 7.5rem;
   }
 }

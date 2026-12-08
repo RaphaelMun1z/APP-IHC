@@ -3,34 +3,28 @@ import { PersonAvatar } from '../../shared/ui/person-avatar';
 import { DataTable } from '../../shared/ui/data-table';
 import { FilterPanel } from '../../shared/ui/filter-panel';
 import { Action } from '../../shared/ui/action';
-import { contextParam, returnTo } from '../../core/navigation/context';
-import { ClassNavigationState } from '../../core/navigation/class-navigation-state';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { contextParam, navigationUrl } from '../../core/navigation/context';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-import type { AttendanceDay, AttendanceMark } from '../../core/models/domain';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import type { AttendanceDay, AttendanceMark } from '../../domain/models';
 import { ClassesStore } from '../classes/classes.store';
-import { AttendanceStore, attendanceColumns, nextAttendance } from './attendance.store';
+import { AttendanceStore } from './attendance.store';
+import { attendanceColumns, nextAttendance } from './attendance-calendar';
+import { attendanceChanges, attendanceMark } from './attendance-draft';
 import { Feedback } from '../../shared/ui/feedback';
 import { errorMessage } from '../../shared/utils/errors';
 import { formatDate, isDate, localDate } from '../../shared/utils/dates';
 import { confirmUnsavedChanges } from '../../core/navigation/unsaved-changes';
 import type { UnsavedChanges } from '../../core/navigation/unsaved-changes';
 import { LessonsStore } from '../lessons/lessons.store';
-import { ConfirmDialogService } from '../../shared/ui/confirm-dialog';
+import { ConfirmDialogService } from '../../shared/ui/confirm-dialog.service';
 import { Tooltip } from '../../shared/ui/tooltip';
 import { restoreOnReload } from '../../core/navigation/form-draft';
 import { RequestState } from '../../core/api/request-state';
-import { classMeetings } from '../../core/data/academic-records';
+import { classMeetings } from '../../domain/academic-records';
+import { Modal } from '../../shared/ui/modal';
+import { FormControl } from '@angular/forms';
 
 @Component({
   selector: 'app-attendance',
@@ -42,7 +36,9 @@ import { classMeetings } from '../../core/data/academic-records';
     FilterPanel,
     Action,
     ReactiveFormsModule,
+    RouterLink,
     Feedback,
+    Modal,
   ],
   templateUrl: './attendance.html',
   styleUrl: './attendance.scss',
@@ -51,67 +47,53 @@ import { classMeetings } from '../../core/data/academic-records';
 export class Attendance implements UnsavedChanges {
   private readonly confirm = inject(ConfirmDialogService);
   readonly requests = inject(RequestState);
-  private readonly navigationState = inject(ClassNavigationState);
   readonly classes = inject(ClassesStore);
   private readonly store = inject(AttendanceStore);
   private readonly lessons = inject(LessonsStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  readonly filtersOpen = this.router.currentNavigation()?.extras.info === 'attendance-filters';
   private readonly params = this.route.snapshot.queryParamMap;
-  private readonly lessonRoute = this.route.pathFromRoot.find(
+  private readonly lessonRoute = this.route.snapshot.pathFromRoot.find(
     (node) => node.routeConfig?.path === 'registros/:id',
   );
-  private readonly classRoute = this.route.pathFromRoot.find((node) => node.snapshot.paramMap.has('turma'));
-  private readonly lessonParams = this.lessonRoute && toSignal(this.lessonRoute.paramMap);
-  private readonly classParams = this.classRoute && toSignal(this.classRoute.paramMap);
   readonly lessonContext = !!this.lessonRoute;
   readonly fixedClass = this.route.snapshot.pathFromRoot.some((node) => node.paramMap.has('turma'));
-  readonly contextClass = contextParam(this.route.snapshot, 'turma');
-  private readonly selectedLesson = computed(() => {
-    const id = this.lessonParams?.()?.get('id');
-    if (!id) return undefined;
-    const classId = this.classParams?.()?.get('turma');
-    return this.lessons.records().find((lesson) => lesson.id === id && lesson.turmaId === classId);
-  });
-  readonly selectedLessonDate = computed(() => this.selectedLesson()?.data ?? '');
-  readonly back = returnTo(
-    this.route.snapshot,
-    this.contextClass ? `/turmas/${this.contextClass}/visao-geral` : '/turmas',
-  );
-  private readonly initialDate = this.selectedLessonDate() || this.params.get('data');
+  private readonly contextClass = contextParam(this.route.snapshot, 'turma');
+  private readonly selectedLesson = this.lessons.get(this.lessonRoute?.paramMap.get('id') ?? '');
+  readonly selectedLessonDate = this.selectedLesson?.data ?? '';
+  private readonly initialDate = this.selectedLessonDate || this.params.get('data');
   private readonly date =
     this.initialDate && isDate(this.initialDate)
       ? new Date(`${this.initialDate}T12:00:00`)
       : new Date();
+  private readonly defaultClass =
+    this.classes.active()[0]?.id ?? this.classes.accessible()[0]?.id ?? '';
+  private readonly initialClass =
+    this.contextClass && this.classes.get(this.contextClass)
+      ? this.contextClass
+      : this.defaultClass;
   readonly form = inject(FormBuilder).nonNullable.group({
-    turmaId: this.contextClass ?? this.classes.active()[0]?.id ?? '',
+    turmaId: this.initialClass,
     year: this.date.getFullYear(),
     month: this.date.getMonth() + 1,
   });
-  readonly applied = signal(this.form.getRawValue());
-  private readonly period = computed(() => {
-    const lesson = this.selectedLesson();
-    if (!lesson) {
-      const applied = this.applied();
-      return { ...applied, turmaId: this.classParams?.()?.get('turma') ?? applied.turmaId };
-    }
-    const [year, month] = lesson.data.split('-').map(Number);
-    return { turmaId: lesson.turmaId, year, month };
-  });
-  readonly group = computed(() => this.classes.get(this.period().turmaId));
-  readonly roster = computed(() => this.classes.roster(this.period().turmaId));
-  private readonly savedCalls = computed(() => this.store.records()[this.period().turmaId] ?? {});
+  private readonly period = this.form.getRawValue();
+  readonly group = computed(() => this.classes.get(this.period.turmaId));
+  readonly roster = computed(() => this.classes.roster(this.period.turmaId));
+  private readonly savedCalls = computed(() => this.store.records()[this.period.turmaId] ?? {});
   private readonly lessonDates = computed(() => {
-    const { turmaId, year, month } = this.period();
+    const { turmaId, year, month } = this.period;
     const monthPrefix = `${year}-${String(month).padStart(2, '0')}-`;
     return new Set(
-      this.lessons.records()
+      this.lessons
+        .records()
         .filter((lesson) => lesson.turmaId === turmaId && lesson.data.startsWith(monthPrefix))
         .map(({ data }) => data),
     );
   });
-  readonly columns = computed(() => {
-    const { year, month } = this.period();
+  private readonly monthColumns = computed(() => {
+    const { year, month } = this.period;
     const group = this.group();
     return attendanceColumns(
       year,
@@ -120,16 +102,26 @@ export class Attendance implements UnsavedChanges {
       this.lessonDates(),
     );
   });
+  readonly columns = computed(() =>
+    this.lessonContext
+      ? this.monthColumns().filter((column) => column.date === this.selectedLessonDate)
+      : this.monthColumns(),
+  );
+  readonly monthLink = ['/turmas', this.period.turmaId, 'frequencia'];
+  readonly monthQuery = { data: this.selectedLessonDate, retorno: navigationUrl(this.router) };
   readonly formatDate = formatDate;
   readonly todayWithoutLesson = computed(() => {
     const today = new Date();
-    const { year, month } = this.period();
-    return year === today.getFullYear() && month === today.getMonth() + 1 &&
-      !this.lessonDates().has(localDate(today));
+    const { year, month } = this.period;
+    return (
+      year === today.getFullYear() &&
+      month === today.getMonth() + 1 &&
+      !this.lessonDates().has(localDate(today))
+    );
   });
   readonly monthLabel = computed(() =>
     new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(
-      new Date(this.period().year, this.period().month - 1, 1),
+      new Date(this.period.year, this.period.month - 1, 1),
     ),
   );
   readonly months = Array.from({ length: 12 }, (_, index) => ({
@@ -151,113 +143,77 @@ export class Attendance implements UnsavedChanges {
   );
   readonly draft = signal<Readonly<Record<string, AttendanceDay>>>({});
   readonly unlockedDates = signal<ReadonlySet<string>>(new Set());
-  private readonly changes = computed(() => {
-    const saved = this.savedCalls();
-    return Object.fromEntries(
-      Object.entries(this.draft()).flatMap(([date, day]) => {
-        const marks = Object.entries(day).filter(
-          ([studentId, mark]) => mark !== (saved?.[date]?.[studentId] ?? null),
-        );
-        return marks.length ? [[date, Object.fromEntries(marks)]] : [];
-      }),
-    );
-  });
+  private readonly changes = computed(() => attendanceChanges(this.savedCalls(), this.draft()));
   readonly dirty = computed(() => Object.keys(this.changes()).length > 0);
   readonly message = signal('');
   readonly isError = signal(false);
+  readonly justificationTarget = signal<{ studentId: string; name: string; date: string } | null>(
+    null,
+  );
+  readonly justificationText = new FormControl('', { nonNullable: true });
   constructor() {
-    const draft = restoreOnReload(() => this.dirty() || this.form.dirty ? {
-      filters: this.form.getRawValue(), applied: this.applied(), marks: this.draft(),
-      editing: [...this.unlockedDates()], dirty: this.dirty(),
-    } : null);
+    const draft = restoreOnReload(() =>
+      this.dirty()
+        ? {
+            marks: this.draft(),
+            editing: [...this.unlockedDates()],
+          }
+        : null,
+    );
     if (draft) {
-      if (!this.lessonContext) {
-        this.form.patchValue(draft.filters);
-        this.applied.set(draft.applied);
-        if (!draft.dirty) this.form.markAsDirty();
-      }
-      this.draft.set(Object.fromEntries(
-        Object.entries(draft.marks).filter(([date]) => this.lessonDates().has(date)),
-      ));
-      this.unlockedDates.set(new Set(draft.editing.filter((date) => this.canUnlock(date))));
-    }
-    if (this.fixedClass) {
-      let previousClass = this.period().turmaId;
-      let previousLesson = this.selectedLesson();
-      effect(() => {
-        const classId = this.period().turmaId;
-        const lesson = this.selectedLesson();
-        if (classId === previousClass && lesson === previousLesson) return;
-        previousClass = classId;
-        previousLesson = lesson;
-        this.draft.set({});
-        this.unlockedDates.set(new Set());
-        this.paging.page.set(1);
-        this.message.set('');
-        untracked(() => this.rememberPeriod());
-      });
-    }
-    this.rememberPeriod();
-  }
-  private rememberPeriod(): void {
-    const { turmaId, year, month } = this.period();
-    if (this.fixedClass)
-      this.navigationState.remember(
-        turmaId,
-        'frequencia',
-        `${year}-${String(month).padStart(2, '0')}-01`,
+      this.draft.set(
+        Object.fromEntries(
+          Object.entries(draft.marks ?? {}).filter(([date]) => this.lessonDates().has(date)),
+        ),
       );
+      this.unlockedDates.set(new Set((draft.editing ?? []).filter((date) => this.canUnlock(date))));
+    }
   }
   hasUnsavedChanges(): boolean {
     return this.dirty();
   }
-  async search(): Promise<void> {
+  async search(keepFiltersOpen = true): Promise<void> {
     const filters = this.form.getRawValue();
-    const active = this.applied();
-    if (filters.turmaId === active.turmaId && filters.year === active.year && filters.month === active.month)
+    const active = this.period;
+    if (
+      filters.turmaId === active.turmaId &&
+      filters.year === active.year &&
+      filters.month === active.month
+    )
       return;
     if (
       this.requests.saving() ||
       !(await confirmUnsavedChanges(this, this.confirm, {
-        saveLabel: 'Salvar e aplicar filtros',
-        discardLabel: 'Aplicar filtros sem salvar',
+        saveLabel: 'Salvar e aplicar',
+        discardLabel: 'Aplicar sem salvar',
+        description:
+          'As marcações pendentes deste período serão perdidas se você aplicar os filtros sem salvar.',
       }))
     ) {
       this.form.reset(active);
       return;
     }
-    this.form.reset(filters);
-    this.applied.set(filters);
-    this.paging.page.set(1);
-    this.rememberPeriod();
+
     this.draft.set({});
-    this.unlockedDates.set(new Set());
-    this.message.set('');
-    void this.router.navigate([], {
+    await this.router.navigate([], {
       relativeTo: this.route,
+      info: keepFiltersOpen ? 'attendance-filters' : undefined,
       queryParams: {
-        data: `${this.applied().year}-${String(this.applied().month).padStart(2, '0')}-01`,
+        data: `${filters.year}-${String(filters.month).padStart(2, '0')}-01`,
+        ...(this.fixedClass ? {} : { turma: filters.turmaId }),
       },
       queryParamsHandling: 'merge',
-      replaceUrl: true,
     });
   }
   mark(studentId: string, date: string): AttendanceMark {
-    return (
-      this.draft()[date]?.[studentId] ??
-      (Object.hasOwn(this.draft()[date] ?? {}, studentId)
-        ? null
-        : (this.savedCalls()[date]?.[studentId] ?? null))
-    );
+    return attendanceMark(this.savedCalls(), this.draft(), date, studentId);
   }
   cycle(studentId: string, date: string): void {
     if (!this.group()?.ativa || !this.canEdit(date) || this.requests.saving()) return;
-    const day = Object.fromEntries(
-      this.roster().map((student) => [student.id, this.mark(student.id, date)]),
-    );
+    const mark = nextAttendance(this.mark(studentId, date));
     this.draft.update((draft) => ({
       ...draft,
-      [date]: { ...day, [studentId]: nextAttendance(this.mark(studentId, date)) },
+      [date]: { ...draft[date], [studentId]: mark },
     }));
     this.message.set('');
   }
@@ -280,14 +236,49 @@ export class Attendance implements UnsavedChanges {
     });
   }
   label(mark: AttendanceMark): string {
-    return mark === 'presente' ? 'Presente' : mark === 'falta' ? 'Falta' : 'Sem registro';
+    return mark === 'presente'
+      ? 'Presente'
+      : mark === 'falta'
+        ? 'Falta'
+        : mark
+          ? 'Falta justificada'
+          : 'Sem registro';
   }
-  summary(studentId: string): string {
-    const marks = this.columns().map((column) => this.mark(studentId, column.date));
-    return String(marks.filter((mark) => mark === 'falta').length);
+  openJustification(studentId: string, name: string, date: string): void {
+    const mark = this.mark(studentId, date);
+    this.justificationText.setValue(typeof mark === 'object' && mark ? mark.justificativa : '');
+    this.justificationTarget.set({ studentId, name, date });
   }
+  saveJustification(): void {
+    const target = this.justificationTarget();
+    if (!target || !this.group()?.ativa || !this.canEdit(target.date) || this.requests.saving())
+      return;
+    const text = this.justificationText.value.trim();
+    this.draft.update((draft) => ({
+      ...draft,
+      [target.date]: {
+        ...draft[target.date],
+        [target.studentId]: text ? { status: 'falta', justificativa: text } : 'falta',
+      },
+    }));
+    this.justificationTarget.set(null);
+    this.message.set('');
+  }
+  readonly absenceCounts = computed(() => {
+    const counts: Record<string, number> = {};
+    const saved = this.savedCalls();
+    const draft = this.draft();
+    for (const { date } of this.monthColumns()) {
+      for (const [studentId, mark] of Object.entries({ ...saved[date], ...draft[date] })) {
+        if (mark === 'falta' || (mark !== null && typeof mark === 'object'))
+          counts[studentId] = (counts[studentId] ?? 0) + 1;
+      }
+    }
+    return counts;
+  });
   async saveChanges(): Promise<boolean> {
     if (this.requests.saving() || !this.dirty() || !this.group()?.ativa) return false;
+    this.message.set('');
     const changes = this.changes();
     if (Object.keys(changes).some((date) => !this.lessonDates().has(date))) {
       this.isError.set(true);
@@ -295,7 +286,7 @@ export class Attendance implements UnsavedChanges {
       return false;
     }
     try {
-      await this.store.saveMonth(this.period().turmaId, changes);
+      await this.store.saveMonth(this.period.turmaId, changes);
       this.draft.set({});
       this.unlockedDates.set(new Set());
       this.isError.set(false);
@@ -307,34 +298,31 @@ export class Attendance implements UnsavedChanges {
       return false;
     }
   }
-  readonly backLink = inject(Router).parseUrl(this.back);
 
   readonly paging = new TablePage(() => this.roster().length);
   readonly visibleRows = computed(() => this.paging.slice(this.roster()));
   readonly chips = computed(() => [
-    ...(this.applied().year !== new Date().getFullYear() ||
-    this.applied().month !== new Date().getMonth() + 1
+    ...(this.period.year !== new Date().getFullYear() ||
+    this.period.month !== new Date().getMonth() + 1
       ? [{ key: 'period', label: 'Período', value: this.monthLabel() }]
       : []),
-    ...(!this.fixedClass &&
-    this.applied().turmaId !== (this.contextClass ?? this.classes.active()[0]?.id ?? '')
+    ...(!this.fixedClass && this.period.turmaId !== this.defaultClass
       ? [{ key: 'turma', label: 'Turma', value: this.group()?.nome ?? 'Turma' }]
       : []),
   ]);
   resetFilters(): void {
     this.form.patchValue({
-      turmaId: this.contextClass ?? this.classes.active()[0]?.id ?? '',
+      turmaId: this.fixedClass ? this.initialClass : this.defaultClass,
       year: new Date().getFullYear(),
       month: new Date().getMonth() + 1,
     });
-    this.search();
+    void this.search(false);
   }
   removeFilter(key: string): void {
-    if (key === 'turma')
-      this.form.controls.turmaId.setValue(this.contextClass ?? this.classes.active()[0]?.id ?? '');
+    if (key === 'turma') this.form.controls.turmaId.setValue(this.defaultClass);
     else {
       this.form.patchValue({ year: new Date().getFullYear(), month: new Date().getMonth() + 1 });
     }
-    this.search();
+    void this.search(false);
   }
 }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
-import { isLessonTaught, lessonDurationMinutes } from '../../core/data/academic-records';
+import { isLessonTaught, lessonDurationMinutes } from '../../domain/academic-records';
 import { DataTable } from '../../shared/ui/data-table';
 import { Pagination, TablePage } from '../../shared/ui/pagination';
 import { formatDate, localDate } from '../../shared/utils/dates';

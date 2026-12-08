@@ -1,15 +1,14 @@
 ﻿import { Injectable, computed, inject } from '@angular/core';
 import { tap } from 'rxjs';
-import { DataState } from '../../core/api/data-state';
+import { AcademicState } from '../../academic/academic-state';
 import { RequestState } from '../../core/api/request-state';
-import type { AttendanceData, AttendanceDay } from '../../core/models/domain';
+import type { AttendanceData, AttendanceDay } from '../../domain/models';
 import { ClassesStore } from '../classes/classes.store';
 import { AttendanceApi } from './attendance.api';
-export { attendanceColumns, nextAttendance } from './attendance-calendar';
 
 @Injectable({ providedIn: 'root' })
 export class AttendanceStore {
-  private readonly state = inject(DataState);
+  private readonly state = inject(AcademicState);
   private readonly classes = inject(ClassesStore);
   private readonly api = inject(AttendanceApi);
   private readonly requests = inject(RequestState);
@@ -22,7 +21,9 @@ export class AttendanceStore {
     await this.requests.mutate(
       this.api.save(classId, { dias: days }).pipe(
         tap((saved) => {
-          this.state.attendance.update((records) => ({ ...records, [saved.turmaId]: saved.dias }));
+          this.state.update(({ attendance }) => ({
+            attendance: { ...attendance, [saved.turmaId]: saved.dias },
+          }));
         }),
       ),
     );

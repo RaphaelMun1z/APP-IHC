@@ -1,0 +1,105 @@
+<main class="app-page context-panel">
+  @if (group(); as group) {
+    <section class="surface data-panel lessons-data-panel" aria-label="Tabela de aulas">
+      <app-list-header
+        title="Aulas registradas"
+        [count]="lessons().length"
+        singular="aula"
+        plural="aulas"
+      />
+      <app-data-table label="Aulas registradas na turma">
+        <table class="lessons-table">
+          <caption class="sr-only">
+            Data, conteúdo, situação e ações das aulas registradas
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Conteúdo</th>
+              <th scope="col">Situação</th>
+              <th scope="col" class="actions-cell">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of visibleLessons(); track item.id) {
+              <tr>
+                <td>
+                  <a
+                    class="lesson-date-link"
+                    [routerLink]="['/turmas', group.id, 'registros', item.id]"
+                    [queryParams]="{ retorno: currentUrl }"
+                    [attr.aria-label]="'Abrir aula de ' + formatDate(item.data)"
+                    >{{ formatDate(item.data) }}</a
+                  >
+                </td>
+                <td>{{ item.licoes.join(' · ') }}</td>
+                <td>
+                  <app-badge [tone]="item.taught ? 'success' : 'warning'">{{
+                    item.taught ? 'Ministrada' : 'Pendente'
+                  }}</app-badge>
+                </td>
+                <td class="actions-cell">
+                  <div class="row-actions">
+                    <a
+                      appAction="open_in_new"
+                      class="icon-button"
+                      title="Abrir registro"
+                      [attr.aria-label]="'Abrir registro de ' + formatDate(item.data)"
+                      [routerLink]="['/turmas', group.id, 'registros', item.id]"
+                      [queryParams]="{ retorno: currentUrl }"
+                    ></a>
+                    @if (group.ativa) {
+                      @if (classes.canTeach(group.id)) {
+                        <a
+                          appAction="edit"
+                          class="icon-button"
+                          title="Editar aula"
+                          [attr.aria-label]="'Editar aula de ' + formatDate(item.data)"
+                          [routerLink]="['/turmas', group.id, 'aulas', item.id, 'editar']"
+                          [queryParams]="{ retorno: currentUrl }"
+                        ></a>
+                      }
+                      <a
+                        appAction="event_available"
+                        class="icon-button"
+                        title="Realizar chamada"
+                        [attr.aria-label]="'Realizar chamada de ' + formatDate(item.data)"
+                        [routerLink]="['/turmas', group.id, 'registros', item.id, 'frequencia']"
+                        [queryParams]="{ data: item.data, retorno: currentUrl }"
+                      ></a>
+                      <a
+                        appAction="fact_check"
+                        class="icon-button"
+                        [title]="
+                          classes.canTeach(group.id) ? 'Avaliar alunos' : 'Consultar avaliação'
+                        "
+                        [attr.aria-label]="
+                          (classes.canTeach(group.id)
+                            ? 'Avaliar alunos da aula de '
+                            : 'Consultar avaliação da aula de ') + formatDate(item.data)
+                        "
+                        [routerLink]="['/turmas', group.id, 'registros', item.id, 'avaliacoes']"
+                        [queryParams]="{ retorno: currentUrl }"
+                      ></a>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="app-empty">Nenhuma aula registrada nesta turma.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-data-table>
+      <app-pagination
+        [total]="lessons().length"
+        [page]="lessonPaging.current()"
+        [size]="lessonPaging.size()"
+        (pageChange)="lessonPaging.page.set($event)"
+        (sizeChange)="lessonPaging.resize($event)"
+      />
+    </section>
+  }
+</main>

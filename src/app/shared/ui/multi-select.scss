@@ -1,0 +1,113 @@
+:host {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.selection-toolbar,
+.selection-filters,
+.selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.selection-toolbar {
+  justify-content: space-between;
+}
+
+.selection-toolbar button {
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-secondary-text);
+  font-size: var(--font-size-help);
+  font-weight: 600;
+}
+
+.selection-filters button[aria-pressed='true'] {
+  border-color: var(--color-border);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.selection-actions button {
+  color: var(--color-primary-hover);
+}
+
+.selection-toolbar button:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+}
+
+.selection-scroll,
+.selection-empty {
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.selection-scroll {
+  max-block-size: min(17rem, 45dvh);
+  overflow: auto;
+  padding: var(--space-1);
+  scrollbar-gutter: stable;
+}
+
+.selection-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+.selection-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  height: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--space-1);
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: var(--font-size-control);
+  overflow-wrap: anywhere;
+}
+
+.selection-row:hover {
+  background: var(--color-surface-muted);
+}
+
+.selection-row:has(input:checked) {
+  border-color: color-mix(in srgb, var(--color-primary) 26%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
+}
+
+.selection-row input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.selection-help,
+.selection-status,
+.selection-empty {
+  color: var(--color-secondary-text);
+  font-size: var(--font-size-help);
+}
+
+.selection-empty {
+  padding: var(--space-4);
+}
+
+@container (min-width: 36rem) {
+  .selection-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

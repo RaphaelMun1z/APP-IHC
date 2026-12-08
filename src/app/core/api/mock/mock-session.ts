@@ -1,9 +1,9 @@
 ﻿import { Injectable, signal } from '@angular/core';
-import type { Session, Teacher } from '../../models/domain';
-import { isSession } from '../../data/validators';
-import { storageKeys } from '../../data/storage-keys';
-import { demoAccounts } from '../../auth/demo-access';
-import { demoCoordinator } from '../../data/catalog';
+import type { Session, Teacher } from '../../../domain/models';
+import { isSession } from './data/validators';
+import { storageKeys } from './data/storage-keys';
+import { demoAccounts } from './data/demo-access';
+import { demoCoordinator } from './data/catalog';
 
 @Injectable({ providedIn: 'root' })
 export class MockSession {
@@ -15,8 +15,7 @@ export class MockSession {
   login(username: string, password: string, teacher: Teacher): void {
     const name = username.trim().toLowerCase();
     const account = demoAccounts.find((candidate) => candidate.username === name);
-    if (!account || password !== account.password)
-      throw new Error('Usuário ou senha incorretos.');
+    if (!account || password !== account.password) throw new Error('Usuário ou senha incorretos.');
     const { perfil } = account;
     const { id, nome } = perfil === 'coordenacao' ? demoCoordinator : teacher;
     const user: Session = { id, nome, perfil };

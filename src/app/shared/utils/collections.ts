@@ -1,19 +1,13 @@
-import type { PageRequest, SortOrder } from '../../core/api/contracts';
+interface PageRequest {
+  readonly page: number;
+  readonly pageSize: number;
+}
 
 export function pageItems<T>(items: readonly T[], { page, pageSize }: PageRequest): readonly T[] {
   const offset = (page - 1) * pageSize;
   return items.slice(offset, offset + pageSize);
 }
 
-export function orderByNumber<Field extends string, T extends Record<Field, number>>(
-  items: readonly T[],
-  order: readonly SortOrder<Field>[],
-): T[] {
-  return [...items].sort((left, right) => {
-    for (const { field, direction } of order) {
-      const difference = left[field] - right[field];
-      if (difference) return direction === 'asc' ? difference : -difference;
-    }
-    return 0;
-  });
+export function toggleValue<T>(values: readonly T[], value: T): T[] {
+  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
 }

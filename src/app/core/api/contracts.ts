@@ -1,10 +1,7 @@
 import type {
   Assessment,
   AttendanceDay,
-  Course,
-  Coordinator,
-  Criterion,
-  LegacyAssessment,
+  Catalog,
   Lesson,
   LessonInput,
   SchoolClass,
@@ -13,7 +10,8 @@ import type {
   StudentDetails,
   StudentAssessment,
   Teacher,
-} from '../models/domain';
+  UnlinkedAssessment,
+} from '../../domain/models';
 
 // DTOs intentionally keep the field names already used by the application.
 export type ClassDto = SchoolClass;
@@ -25,6 +23,9 @@ export interface LoginRequest {
   readonly password: string;
 }
 export type SessionDto = Session;
+export type TeacherProfileRequest = Required<Pick<Teacher, 'nome' | 'email' | 'telefone'>>;
+export const teacherProfileFieldMaxLength = 150;
+export const teacherProfileEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export interface StudentRequest extends StudentDetails {
   readonly nome: string;
 }
@@ -52,12 +53,7 @@ export interface PinsDto {
 export interface DeleteClassesRequest {
   readonly ids: readonly string[];
 }
-export interface CatalogDto {
-  readonly cursos: readonly Course[];
-  readonly professores: readonly Teacher[];
-  readonly coordenadores?: readonly Coordinator[];
-  readonly criterios: readonly Criterion[];
-}
+export type CatalogDto = Catalog;
 export interface AttendanceRequest {
   readonly dias: Readonly<Record<string, AttendanceDay>>;
 }
@@ -68,26 +64,12 @@ export interface AssessmentRequest {
   readonly alunos: readonly StudentAssessment[];
 }
 export type AssessmentDto = Assessment;
-export interface UnlinkedAssessmentDto {
-  readonly classId: string;
-  readonly date: string;
-  readonly assessment: LegacyAssessment;
-}
+export type UnlinkedAssessmentDto = UnlinkedAssessment;
 export interface AssessmentsDto {
   readonly registros: readonly AssessmentDto[];
   readonly legadasSemAula: readonly UnlinkedAssessmentDto[];
   readonly avisoMigracao: string;
 }
-export interface PageRequest {
-  readonly page: number;
-  readonly pageSize: number;
-}
-
-export interface SortOrder<Field extends string> {
-  readonly field: Field;
-  readonly direction: 'asc' | 'desc';
-}
-
 export interface ListResponse<T> {
   readonly items: readonly T[];
   readonly total: number;

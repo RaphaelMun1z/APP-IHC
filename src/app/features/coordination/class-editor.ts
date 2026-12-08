@@ -8,17 +8,18 @@ import { ClassesStore } from '../classes/classes.store';
 import { AuthService } from '../../core/auth/auth.service';
 import type { UnsavedChanges } from '../../core/navigation/unsaved-changes';
 import { Feedback } from '../../shared/ui/feedback';
-import { errorMessage, toggleValue } from '../../shared/utils/errors';
+import { MultiSelect } from '../../shared/ui/multi-select';
+import { errorMessage } from '../../shared/utils/errors';
 import { weekdays } from '../../shared/utils/dates';
-import { classMeetings, validMeetingTime } from '../../core/data/academic-records';
-import type { ClassMeeting } from '../../core/models/domain';
-import { ConfirmDialogService } from '../../shared/ui/confirm-dialog';
+import { classMeetings, validMeetingTime } from '../../domain/academic-records';
+import type { ClassMeeting } from '../../domain/models';
+import { ConfirmDialogService } from '../../shared/ui/confirm-dialog.service';
 import { restoreOnReload } from '../../core/navigation/form-draft';
 import { FieldError } from '../../shared/ui/field-error';
 import { RequestState } from '../../core/api/request-state';
 @Component({
   selector: 'app-class-editor',
-  imports: [Action, ReactiveFormsModule, RouterLink, Feedback, FieldError],
+  imports: [Action, ReactiveFormsModule, RouterLink, Feedback, FieldError, MultiSelect],
   templateUrl: './class-editor.html',
   styleUrl: './class-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,42 +38,72 @@ export class ClassEditor implements UnsavedChanges {
   readonly existing = this.classId ? this.classes.get(this.classId) : undefined;
   readonly pickProfessor = this.auth.user()?.perfil === 'coordenacao' && !this.existing;
   readonly unavailable = !!this.classId && !this.existing;
-  readonly steps = [
-    { title: 'Dados da turma' },
-    { title: 'Horários' },
-    { title: 'Alunos' },
+  readonly steps = [{ title: 'Dados da turma' }, { title: 'Horários' }, { title: 'Alunos' }];
+  readonly ageOptions = [
+    '0 a 5 anos',
+    '6 a 10 anos',
+    '11 a 14 anos',
+    '15 a 17 anos',
+    'Adultos',
+    'Todas as idades',
   ];
-  readonly ageOptions = ['0 a 5 anos', '6 a 10 anos', '11 a 14 anos', '15 a 17 anos', 'Adultos', 'Todas as idades'];
   readonly modalityOptions = ['Presencial', 'Online', 'Híbrida'];
-  readonly customAge = signal(!!this.existing?.faixaEtaria && !this.ageOptions.includes(this.existing.faixaEtaria));
-  readonly customModality = signal(!!this.existing?.modalidade && !this.modalityOptions.includes(this.existing.modalidade));
+  readonly customAge = signal(
+    !!this.existing?.faixaEtaria && !this.ageOptions.includes(this.existing.faixaEtaria),
+  );
+  readonly customModality = signal(
+    !!this.existing?.modalidade && !this.modalityOptions.includes(this.existing.modalidade),
+  );
   readonly step = signal(0);
   readonly furthestStep = signal(0);
   readonly form = inject(FormBuilder).nonNullable.group({
     nome: [this.existing?.nome ?? '', requiredText(60)],
     cursoId: [this.existing?.cursoId ?? '', Validators.required],
     moduloId: [this.existing?.moduloId ?? '', Validators.required],
-    professorId: [this.existing?.professorId ?? (this.pickProfessor ? '' : this.auth.user()?.id ?? ''), Validators.required],
+    professorId: [
+      this.existing?.professorId ?? (this.pickProfessor ? '' : (this.auth.user()?.id ?? '')),
+      Validators.required,
+    ],
     faixaEtaria: [this.existing?.faixaEtaria ?? '', requiredText(100)],
     modalidade: [this.existing?.modalidade ?? '', requiredText(100)],
     ativa: this.existing?.ativa ?? true,
   });
   readonly meetings = signal<ClassMeeting[]>(this.existing ? classMeetings(this.existing) : []);
   readonly selectedDays = computed(() => this.meetings().map(({ dia }) => dia));
-  readonly validSchedule = computed(() => this.meetings().length > 0 && this.meetings().every(validMeetingTime));
+  readonly validSchedule = computed(
+    () => this.meetings().length > 0 && this.meetings().every(validMeetingTime),
+  );
   readonly students = signal<readonly string[]>(this.existing?.alunoIds ?? []);
+  readonly studentOptions = computed(() =>
+    this.classes.students.map(({ id, nome }) => ({ id, label: nome })),
+  );
   private readonly selectionDirty = signal(false);
   readonly weekdays = weekdays;
   readonly message = signal('');
   constructor() {
-    const draft = restoreOnReload(() => this.hasUnsavedChanges() ? {
-      values: this.form.getRawValue(), meetings: this.meetings(), students: this.students(),
-      step: this.step(), furthest: this.furthestStep(), customAge: this.customAge(), customModality: this.customModality(),
-    } : null);
+    const draft = restoreOnReload(() =>
+      this.hasUnsavedChanges()
+        ? {
+            values: this.form.getRawValue(),
+            meetings: this.meetings(),
+            students: this.students(),
+            step: this.step(),
+            furthest: this.furthestStep(),
+            customAge: this.customAge(),
+            customModality: this.customModality(),
+          }
+        : null,
+    );
     if (draft) {
       this.form.patchValue(draft.values);
-      this.customAge.set(draft.customAge ?? (!!draft.values.faixaEtaria && !this.ageOptions.includes(draft.values.faixaEtaria)));
-      this.customModality.set(draft.customModality ?? (!!draft.values.modalidade && !this.modalityOptions.includes(draft.values.modalidade)));
+      this.customAge.set(
+        draft.customAge ??
+          (!!draft.values.faixaEtaria && !this.ageOptions.includes(draft.values.faixaEtaria)),
+      );
+      this.customModality.set(
+        draft.customModality ??
+          (!!draft.values.modalidade && !this.modalityOptions.includes(draft.values.modalidade)),
+      );
       this.form.markAsDirty();
       this.meetings.set(draft.meetings);
       this.students.set(draft.students);
@@ -107,22 +138,15 @@ export class ClassEditor implements UnsavedChanges {
     this.selectionDirty.set(true);
   }
   setTime(day: number, field: 'inicio' | 'fim', value: string): void {
-    this.meetings.update((meetings) => meetings.map((meeting) =>
-      meeting.dia === day ? { ...meeting, [field]: value } : meeting,
-    ));
-    this.selectionDirty.set(true);
-  }
-  toggleStudent(id: string): void {
-    this.students.update((values) => toggleValue(values, id));
-    this.selectionDirty.set(true);
-  }
-  toggleAll(): void {
-    this.students.set(
-      this.students().length === this.classes.students.length
-        ? []
-        : this.classes.students.map((student) => student.id),
+    this.meetings.update((meetings) =>
+      meetings.map((meeting) => (meeting.dia === day ? { ...meeting, [field]: value } : meeting)),
     );
     this.selectionDirty.set(true);
+  }
+  setStudents(ids: readonly string[]): void {
+    this.students.set(ids);
+    this.selectionDirty.set(true);
+    this.message.set('');
   }
   goToStep(index: number): void {
     if (index >= 0 && index <= this.furthestStep()) {
@@ -154,8 +178,9 @@ export class ClassEditor implements UnsavedChanges {
     this.step.update((current) => Math.min(this.steps.length - 1, current + 1));
     this.furthestStep.update((furthest) => Math.max(furthest, this.step()));
   }
-  async saveChanges(navigateAfterSave = false): Promise<boolean> {
+  async saveChanges(navigateAfterSave = false, signal?: AbortSignal): Promise<boolean> {
     if (this.requests.saving()) return false;
+    this.message.set('');
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.message.set('Preencha os dados obrigatórios da turma.');
@@ -178,12 +203,19 @@ export class ClassEditor implements UnsavedChanges {
       if (
         this.existing?.ativa &&
         !this.form.controls.ativa.value &&
-        !(await this.confirm.confirm('Os registros serão preservados e ficarão disponíveis para consulta.', {
-          title: 'Arquivar esta turma?',
-          confirmLabel: 'Arquivar',
-          confirmIcon: 'archive',
-        }))
-      ) return false;
+        !(await this.confirm.confirm(
+          {
+            title: 'Arquivar esta turma?',
+            description: `A turma ${this.existing.nome} ficará indisponível para novos lançamentos. Os registros anteriores continuarão disponíveis para consulta.`,
+            cancelLabel: 'Continuar editando',
+            confirmLabel: 'Arquivar turma',
+            confirmIcon: 'archive',
+          },
+          signal,
+        ))
+      )
+        return false;
+      if (signal?.aborted) return false;
       const saved = await this.classes.save({
         ...this.form.getRawValue(),
         id: this.existing?.id ?? '',
