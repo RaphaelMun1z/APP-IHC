@@ -17,4 +17,18 @@ export class CatalogStore {
       this.api.register(input).pipe(tap((catalog) => this.state.update(() => ({ catalog })))),
     );
   }
+  async deleteModule(courseId: string, moduleId: string): Promise<void> {
+    await this.requests.mutate(
+      this.api
+        .deleteModule(courseId, moduleId)
+        .pipe(tap((catalog) => this.state.update(() => ({ catalog })))),
+    );
+  }
+  async deleteLesson(courseId: string, moduleId: string, title: string): Promise<void> {
+    await this.requests.mutate(
+      this.api
+        .deleteLesson(courseId, moduleId, title)
+        .pipe(tap((catalog) => this.state.update(() => ({ catalog })))),
+    );
+  }
 }

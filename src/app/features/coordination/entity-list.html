@@ -1,12 +1,25 @@
 <section class="entity-list">
   <header class="entity-header">
-    <h2>{{ label.plural }}</h2>
-    <a
-      appAction="add"
-      class="app-button primary"
-      [routerLink]="['/coordenacao', label.route, 'novo']"
-      >Novo {{ label.singular }}</a
-    >
+    <div>
+      <h2>{{ label.plural }}</h2>
+      <span class="entity-count" aria-live="polite"
+        >{{ filtered().length }}
+        {{ filtered().length === 1 ? label.singular : label.plural.toLowerCase() }}</span
+      >
+    </div>
+    <div class="entity-actions">
+      @if (kind === 'professor') {
+        <a appAction="group" class="app-button" routerLink="/coordenacao/vinculos"
+          >Vínculos com turmas</a
+        >
+      }
+      <a
+        appAction="add"
+        class="app-button primary"
+        [routerLink]="['/coordenacao', label.route, 'novo']"
+        >Novo {{ label.singular }}</a
+      >
+    </div>
   </header>
   <div class="entity-filters">
     <label class="field"
@@ -14,7 +27,7 @@
       }}<input
         #query
         type="search"
-        [placeholder]="'Buscar ' + label.plural.toLowerCase()"
+        [placeholder]="'Buscar ' + label.singular + ' pelo nome...'"
         [value]="search()"
         (input)="search.set(query.value); paging.page.set(1)"
     /></label>
@@ -47,7 +60,9 @@
                   : 'E-mail'
             }}
           </th>
-          <th scope="col">Ações</th>
+          @if (kind !== 'licao') {
+            <th scope="col">Ações</th>
+          }
         </tr>
       </thead>
       <tbody>
@@ -55,31 +70,39 @@
           <tr>
             <th scope="row">{{ row.name }}</th>
             <td>{{ row.detail || 'Não informado' }}</td>
-            <td>
-              @if (kind === 'curso') {
-                <a
-                  class="app-button"
-                  [routerLink]="['/coordenacao/modulos/novo']"
-                  [queryParams]="{ curso: row.id }"
-                  >Novo módulo</a
-                >
-              }
-              @if (kind === 'modulo') {
-                <a
-                  class="app-button"
-                  [routerLink]="['/coordenacao/licoes/novo']"
-                  [queryParams]="{ curso: row.parent, modulo: row.id }"
-                  >Nova lição</a
-                >
-              }
-              @if (kind === 'professor') {
-                <a class="app-button" routerLink="/coordenacao/vinculos">Vínculos com turmas</a>
-              }
-            </td>
+            @if (kind !== 'licao') {
+              <td>
+                @if (kind === 'curso') {
+                  <a
+                    appAction="add"
+                    class="app-button"
+                    [routerLink]="['/coordenacao/modulos/novo']"
+                    [queryParams]="{ curso: row.id }"
+                    >Novo módulo</a
+                  >
+                }
+                @if (kind === 'modulo') {
+                  <a
+                    appAction="add"
+                    class="app-button"
+                    [routerLink]="['/coordenacao/licoes/novo']"
+                    [queryParams]="{ curso: row.parent, modulo: row.id }"
+                    >Nova lição</a
+                  >
+                }
+                @if (kind === 'professor') {
+                  <a appAction="group" class="app-button" routerLink="/coordenacao/vinculos"
+                    >Vínculos com turmas</a
+                  >
+                }
+              </td>
+            }
           </tr>
         } @empty {
           <tr>
-            <td colspan="3" class="app-empty">Nenhum registro encontrado.</td>
+            <td [attr.colspan]="kind === 'licao' ? 2 : 3" class="app-empty">
+              Nenhum registro encontrado. Cadastre um registro ou altere os filtros.
+            </td>
           </tr>
         }
       </tbody>

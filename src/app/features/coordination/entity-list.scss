@@ -1,7 +1,16 @@
 .entity-list {
   display: grid;
-  gap: 1.25rem;
+  gap: 0.875rem;
   min-width: 0;
+}
+.entity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.entity-count {
+  color: var(--color-muted);
+  font-size: var(--font-size-help);
 }
 .entity-header {
   display: flex;
@@ -29,5 +38,5 @@
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-  background: white;
+  background: var(--color-surface);
 }

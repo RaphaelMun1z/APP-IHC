@@ -14,6 +14,30 @@ import {
 } from '../src/app/features/attendance/attendance-calendar';
 import { attendanceChanges, attendanceMark } from '../src/app/features/attendance/attendance-draft';
 import { internalReturn, safeReturn } from '../src/app/core/navigation/return-url';
+import { validCpf } from '../src/app/shared/utils/cpf';
+
+test('valida o CPF pelos dígitos verificadores', () => {
+  expect(validCpf('123.456.789-09')).toBe(true);
+  expect(validCpf('12345678909')).toBe(true);
+  expect(validCpf('123.456.789-00')).toBe(false);
+  expect(validCpf('111.111.111-11')).toBe(false);
+  expect(validCpf('123')).toBe(false);
+});
+import { nextLessonNumber, nextModuleNumber } from '../src/app/features/coordination/catalog-order';
+
+test('a ordem automática respeita números existentes e lições legadas', () => {
+  const module = {
+    id: 'm',
+    nome: 'Módulo',
+    numero: 7,
+    licoes: ['Primeira', 'Segunda'],
+    curriculo: [{ id: 'l', moduloId: 'm', coordenadorId: 'c', numero: 5, titulo: 'Primeira' }],
+  };
+  expect(nextModuleNumber({ id: 'c', nome: 'Curso', modulos: [module] })).toBe(8);
+  expect(nextLessonNumber(module)).toBe(6);
+  expect(nextLessonNumber({ id: 'm', nome: 'Legado', licoes: ['A', 'B'] })).toBe(3);
+  expect(nextModuleNumber(undefined)).toBe(1);
+});
 
 const legacyClass: SchoolClass = {
   id: 'ihc',

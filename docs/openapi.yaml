@@ -427,6 +427,49 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
               example: { code: DOMAIN_ERROR, message: Informe um número inteiro positivo. }
+  /catalogo/cursos/{cursoId}/modulos/{moduloId}:
+    delete:
+      operationId: deleteCatalogModule
+      summary: Excluir módulo de um curso
+      description: Exclui o módulo e suas lições do catálogo. Módulos vinculados a turmas não podem ser excluídos.
+      tags: [Catálogo]
+      x-authorized-role: coordenacao
+      parameters:
+        - { name: cursoId, in: path, required: true, schema: { type: string } }
+        - { name: moduloId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Catálogo atualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Catalog' }
+        '401': { description: Sessão ausente ou expirada. }
+        '403': { description: Ação reservada à coordenação. }
+        '404': { description: Curso ou módulo não encontrado. }
+        '409': { description: Módulo vinculado a uma turma. }
+        '503': { description: Armazenamento indisponível. }
+  /catalogo/cursos/{cursoId}/modulos/{moduloId}/licoes/{titulo}:
+    delete:
+      operationId: deleteCatalogLesson
+      summary: Excluir lição de um módulo
+      description: Exclui a lição identificada pelo título do catálogo. Lições utilizadas em aulas registradas não podem ser excluídas.
+      tags: [Catálogo]
+      x-authorized-role: coordenacao
+      parameters:
+        - { name: cursoId, in: path, required: true, schema: { type: string } }
+        - { name: moduloId, in: path, required: true, schema: { type: string } }
+        - { name: titulo, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Catálogo atualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Catalog' }
+        '401': { description: Sessão ausente ou expirada. }
+        '403': { description: Ação reservada à coordenação. }
+        '404': { description: Curso, módulo ou lição não encontrado. }
+        '409': { description: Lição utilizada em aula registrada. }
+        '503': { description: Armazenamento indisponível. }
   /turmas/{turmaId}/professores:
     put:
       operationId: replaceTeachingAssignments

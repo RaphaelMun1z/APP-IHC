@@ -1,20 +1,23 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { RouteMotion } from '../../core/navigation/route-motion';
 
 @Component({
   selector: 'app-coordination-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, RouteMotion],
+  imports: [RouterLink, RouterOutlet, RouteMotion],
   templateUrl: './coordination-layout.html',
   styleUrl: './coordination-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoordinationLayout {
-  readonly tabs = [
-    { path: '/coordenacao/cursos', label: 'Cursos', icon: 'school' },
-    { path: '/coordenacao/modulos', label: 'Módulos', icon: 'folder' },
-    { path: '/coordenacao/licoes', label: 'Lições', icon: 'menu_book' },
-    { path: '/coordenacao/professores', label: 'Professores', icon: 'person' },
-    { path: '/coordenacao/equipe', label: 'Coordenação pedagógica', icon: 'groups' },
-  ];
+  private readonly router = inject(Router);
+  private readonly navigation = toSignal(
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)),
+  );
+  readonly isCourses = computed(() => {
+    this.navigation();
+    return !/^\/coordenacao\/(equipe|professores|vinculos)(?:\/|\?|$)/.test(this.router.url);
+  });
 }

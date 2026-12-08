@@ -161,7 +161,12 @@ export class LessonEditor implements UnsavedChanges {
   }
   goToStep(index: number): void {
     if (index >= 0 && index <= this.furthestStep()) {
-      this.step.set(index);
+      while (this.step() < index) {
+        const current = this.step();
+        this.next();
+        if (this.step() === current) return;
+      }
+      if (index < this.step()) this.step.set(index);
       this.message.set('');
     }
   }

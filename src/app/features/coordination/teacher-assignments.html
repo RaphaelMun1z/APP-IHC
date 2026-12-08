@@ -58,7 +58,11 @@
       </div>
     </fieldset>
   }
-  <app-feedback [message]="assignmentMessage()" [error]="assignmentError()" (dismissed)="assignmentMessage.set('')" />
+  <app-feedback
+    [message]="assignmentMessage()"
+    [error]="assignmentError()"
+    (dismissed)="assignmentMessage.set('')"
+  />
   <p class="required-note form-grid-wide">* Campos obrigatórios</p>
   <nav class="form-wizard-actions form-grid-wide" aria-label="Ações dos vínculos">
     @if (group()) {
@@ -81,7 +85,7 @@
         (click)="saveTeachers()"
         [disabled]="!assignmentDirty() || !selected().length || requests.saving()"
       >
-        Salvar vínculos
+        {{ requests.saving() ? 'Salvando...' : 'Salvar vínculos' }}
       </button>
     }
   </nav>

@@ -11,6 +11,8 @@ import { Action } from '../../shared/ui/action';
 import { Feedback } from '../../shared/ui/feedback';
 import { errorMessage } from '../../shared/utils/errors';
 import { requiredText } from '../../shared/utils/form-validators';
+import { nextLessonNumber, nextModuleNumber } from './catalog-order';
+import type { CourseModule } from '../../domain/models';
 
 @Component({
   selector: 'app-course-wizard',
@@ -61,18 +63,10 @@ export class CourseWizard implements UnsavedChanges {
   });
   readonly moduleForm = this.builder.nonNullable.group({
     nome: ['', requiredText(150)],
-    numero: [
-      null as number | null,
-      [Validators.required, Validators.min(1), Validators.pattern(/^[0-9]+$/)],
-    ],
   });
   readonly lessonForm = this.builder.nonNullable.group({
     modulo: ['', Validators.required],
     titulo: ['', requiredText(150)],
-    numero: [
-      null as number | null,
-      [Validators.required, Validators.min(1), Validators.pattern(/^[0-9]+$/)],
-    ],
   });
   readonly selectedModule = computed(() =>
     this.modules().find((module) => module.id === this.moduleId()),
@@ -156,14 +150,14 @@ export class CourseWizard implements UnsavedChanges {
       this.fail('Confira os dados obrigatórios do módulo.');
       return false;
     }
-    const { nome, numero } = this.moduleForm.getRawValue();
+    const { nome } = this.moduleForm.getRawValue();
     const ids = new Set(this.modules().map((module) => module.id));
     try {
       await this.store.register({
         tipo: 'modulo',
         cursoId: this.courseId(),
         nome: nome.trim(),
-        numero: numero!,
+        numero: nextModuleNumber(this.course()),
       });
       const created = this.modules().find((module) => !ids.has(module.id));
       if (created) {
@@ -179,6 +173,32 @@ export class CourseWizard implements UnsavedChanges {
       return false;
     }
   }
+  async removeModule(module: CourseModule): Promise<void> {
+    if (this.requests.saving()) return;
+    const confirmed = await this.confirm.confirm({
+      title: 'Excluir módulo',
+      description: module.licoes.length
+        ? `Excluir o módulo “${module.nome}” e suas lições? Esta ação não pode ser desfeita.`
+        : `Excluir o módulo “${module.nome}”? Esta ação não pode ser desfeita.`,
+      cancelLabel: 'Cancelar',
+      confirmLabel: 'Excluir módulo',
+      confirmIcon: 'delete',
+      destructive: true,
+    });
+    if (!confirmed || this.requests.saving()) return;
+    try {
+      await this.store.deleteModule(this.courseId(), module.id);
+      if (this.moduleId() === module.id) {
+        const remainingId = this.modules()[0]?.id ?? '';
+        this.moduleId.set(remainingId);
+        this.lessonForm.controls.modulo.setValue(remainingId);
+      }
+      this.error.set(false);
+      this.message.set('Módulo excluído.');
+    } catch (error: unknown) {
+      this.fail(errorMessage(error));
+    }
+  }
   async saveLesson(): Promise<boolean> {
     if (this.requests.saving()) return false;
     this.lessonForm.markAllAsTouched();
@@ -186,16 +206,16 @@ export class CourseWizard implements UnsavedChanges {
       this.fail('Confira os dados obrigatórios da lição.');
       return false;
     }
-    const { modulo, titulo, numero } = this.lessonForm.getRawValue();
+    const { modulo, titulo } = this.lessonForm.getRawValue();
     try {
       await this.store.register({
         tipo: 'licao',
         cursoId: this.courseId(),
         moduloId: modulo,
         titulo: titulo.trim(),
-        numero: numero!,
+        numero: nextLessonNumber(this.modules().find((item) => item.id === modulo)),
       });
-      this.lessonForm.reset({ modulo, titulo: '', numero: null });
+      this.lessonForm.reset({ modulo, titulo: '' });
       this.error.set(false);
       this.message.set('Lição cadastrada.');
       return true;
@@ -204,12 +224,31 @@ export class CourseWizard implements UnsavedChanges {
       return false;
     }
   }
+  async removeLesson(title: string): Promise<void> {
+    const module = this.selectedModule();
+    if (!module || this.requests.saving()) return;
+    const confirmed = await this.confirm.confirm({
+      title: 'Excluir lição',
+      description: `Excluir a lição “${title}”? Esta ação não pode ser desfeita.`,
+      cancelLabel: 'Cancelar',
+      confirmLabel: 'Excluir lição',
+      confirmIcon: 'delete',
+      destructive: true,
+    });
+    if (!confirmed || this.requests.saving()) return;
+    try {
+      await this.store.deleteLesson(this.courseId(), module.id, title);
+      this.error.set(false);
+      this.message.set('Lição excluída.');
+    } catch (error: unknown) {
+      this.fail(errorMessage(error));
+    }
+  }
   async goToStep(step: number): Promise<void> {
     if (!this.courseId() || this.requests.saving()) return;
     if (!(await confirmUnsavedChanges(this, this.confirm))) return;
     if (this.step() === 1) this.moduleForm.reset();
-    if (this.step() === 2)
-      this.lessonForm.reset({ modulo: this.moduleId(), titulo: '', numero: null });
+    if (this.step() === 2) this.lessonForm.reset({ modulo: this.moduleId(), titulo: '' });
     this.message.set('');
     this.step.set(step);
   }

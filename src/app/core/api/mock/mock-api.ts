@@ -234,6 +234,52 @@ export class MockApi {
 
     const parts = path.split('/').slice(1).map(decodeURIComponent);
     const [resource, id, child, childId] = parts;
+    if (
+      resource === 'catalogo' &&
+      id === 'cursos' &&
+      child &&
+      childId === 'modulos' &&
+      parts.length === 7 &&
+      parts[5] === 'licoes' &&
+      method === 'DELETE'
+    ) {
+      const moduleId = parts[4];
+      const title = parts[6];
+      return reply(
+        inject(MockCatalogRepository).deleteLesson(
+          child,
+          moduleId,
+          title,
+          lessons
+            .records()
+            .some(
+              (lesson) =>
+                lesson.cursoId === child &&
+                lesson.moduloId === moduleId &&
+                lesson.licoes.includes(title),
+            ),
+        ),
+      );
+    }
+    if (
+      resource === 'catalogo' &&
+      id === 'cursos' &&
+      child &&
+      childId === 'modulos' &&
+      parts.length === 5 &&
+      method === 'DELETE'
+    ) {
+      const moduleId = parts[4];
+      return reply(
+        inject(MockCatalogRepository).deleteModule(
+          child,
+          moduleId,
+          classes
+            .accessible()
+            .some((group) => group.cursoId === child && group.moduloId === moduleId),
+        ),
+      );
+    }
     if (resource === 'turmas' && id) {
       if (parts.length === 2 && method === 'PUT') return reply(classes.save(classBody(body, id)));
       if (parts.length === 3 && child === 'fixacao' && method === 'PATCH') {

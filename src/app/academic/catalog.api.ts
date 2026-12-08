@@ -17,4 +17,20 @@ export class CatalogApi {
   register(body: CatalogRegistration) {
     return this.http.post<CatalogDto>(apiUrl(this.config.baseUrl, 'catalogo'), body);
   }
+  deleteModule(courseId: string, moduleId: string) {
+    return this.http.delete<CatalogDto>(
+      apiUrl(
+        this.config.baseUrl,
+        `catalogo/cursos/${encodeURIComponent(courseId)}/modulos/${encodeURIComponent(moduleId)}`,
+      ),
+    );
+  }
+  deleteLesson(courseId: string, moduleId: string, title: string) {
+    return this.http.delete<CatalogDto>(
+      apiUrl(
+        this.config.baseUrl,
+        `catalogo/cursos/${encodeURIComponent(courseId)}/modulos/${encodeURIComponent(moduleId)}/licoes/${encodeURIComponent(title)}`,
+      ),
+    );
+  }
 }

@@ -1,6 +1,6 @@
 import { InputMask, type InputMaskType } from '../../shared/ui/input-mask';
 import { FieldError } from '../../shared/ui/field-error';
-import { requiredText } from '../../shared/utils/form-validators';
+import { cpfValidator, requiredText } from '../../shared/utils/form-validators';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -101,9 +101,7 @@ export class StudentRegistration implements UnsavedChanges {
             validators: [
               Validators.maxLength(key === 'uf' ? 2 : 150),
               ...(key === 'email' ? [Validators.email] : []),
-              ...(key === 'cpf'
-                ? [Validators.pattern(/^(\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/)]
-                : []),
+              ...(key === 'cpf' ? [cpfValidator] : []),
               ...(key === 'cep' ? [Validators.pattern(/^(\d{8}|\d{5}-\d{3})$/)] : []),
             ],
           }),

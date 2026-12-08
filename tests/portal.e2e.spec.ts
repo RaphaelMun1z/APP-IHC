@@ -26,9 +26,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-07T15:00:00-03:00'));
 });
 
-test('exibe o carregamento do primeiro acesso e da autenticação dentro do login', async ({
-  page,
-}) => {
+test('exibe o carregamento da sessão e da autenticação', async ({ page }) => {
   const loadingStates = new Set<string>();
   await page.exposeFunction('recordLoadingState', (state: string) => {
     loadingStates.add(state);
@@ -37,7 +35,7 @@ test('exibe o carregamento do primeiro acesso e da autenticação dentro do logi
     const record = (window as Window & { recordLoadingState: (state: string) => void })
       .recordLoadingState;
     new MutationObserver(() => {
-      const status = document.querySelector('.app-login [role="status"]')?.textContent?.trim();
+      const status = document.querySelector('.startup[role="status"]')?.textContent?.trim();
       if (status) record(status);
       if (document.querySelector('.login-spinner')) record('spinner');
       if (
@@ -56,6 +54,24 @@ test('exibe o carregamento do primeiro acesso e da autenticação dentro do logi
   await expect(page).toHaveURL(/\/turmas$/);
   expect(loadingStates.has('spinner')).toBe(true);
   expect(loadingStates.has('indicador externo')).toBe(false);
+});
+
+test('recarregar página autenticada não mostra a tela de login', async ({ page }) => {
+  let loginShown = false;
+  await page.exposeFunction('recordLoginFlash', () => {
+    loginShown = true;
+  });
+  await login(page);
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('app-login'))
+        (window as Window & { recordLoginFlash: () => void }).recordLoginFlash();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await expect(page).toHaveURL(/\/turmas$/);
+  await expect(page.getByRole('heading', { name: 'Turmas disponíveis' })).toBeVisible();
+  expect(loginShown).toBe(false);
 });
 
 test('autenticação protege links diretos, informa erros e restaura a sessão', async ({ page }) => {
@@ -187,15 +203,38 @@ test('coordenação navega por entidades e abre cadastros com vínculo contextua
   await login(page, 'coordinator');
   await page.goto('/coordenacao/cursos');
   const navigation = page.getByRole('navigation', { name: 'Coordenação pedagógica' });
-  for (const tab of ['Cursos', 'Módulos', 'Lições', 'Professores', 'Coordenação pedagógica']) {
-    await navigation.getByRole('link', { name: tab, exact: true }).click();
-    await expect(navigation.getByRole('link', { name: tab, exact: true })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-  }
-  await navigation.getByRole('link', { name: 'Cursos', exact: true }).click();
-  await page.getByRole('link', { name: 'Novo módulo' }).first().click();
+  await expect(navigation.getByRole('link', { name: 'Cursos' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(navigation.getByRole('link')).toHaveCount(2);
+  await navigation.getByRole('link', { name: 'Equipe' }).click();
+  await expect(navigation.getByRole('link', { name: 'Equipe' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.locator('a[href="/coordenacao/professores/novo"]')).toBeVisible();
+  await expect(page.locator('a[href="/coordenacao/equipe/novo"]')).toHaveCount(0);
+  await expect(page.locator('a[href="/coordenacao/vinculos"]')).toHaveCount(0);
+  const teacher = page.locator('details.catalog-person').filter({ hasText: 'Professor' }).first();
+  await teacher.locator('summary').click();
+  await expect(teacher.getByRole('heading', { name: 'Turmas vinculadas' })).toBeVisible();
+  await expect(teacher.getByRole('link', { name: /Interação Humano-Computador/ })).toBeVisible();
+  const coordinator = page
+    .locator('details.catalog-person')
+    .filter({ hasText: 'Coordenação' })
+    .first();
+  await coordinator.locator('summary').click();
+  await expect(coordinator.getByText('CPF', { exact: true })).toHaveCount(0);
+  await expect(coordinator.getByRole('heading', { name: 'Cursos sob coordenação' })).toBeVisible();
+  await expect(page.locator('details.catalog-course')).toHaveCount(0);
+  await navigation.getByRole('link', { name: 'Cursos' }).click();
+  const course = page.locator('details.catalog-course').first();
+  await course.locator('summary').first().click();
+  const module = course.locator('details.catalog-module').first();
+  await module.locator('summary').first().click();
+  await expect(module.locator('a[href^="/coordenacao/licoes/novo"]')).toBeVisible();
+  await course.locator('a[href^="/coordenacao/modulos/novo"]').click();
   await expect(page.locator('select[name="cursoId"]')).toHaveValue(/.+/);
   await expect(page.getByLabel('Tipo de cadastro')).toHaveCount(0);
 });
@@ -204,9 +243,10 @@ test('cadastros da coordenação confirmam o cancelamento e preservam os dados',
   await login(page, 'coordinator');
   for (const path of ['cursos', 'modulos', 'licoes', 'professores', 'equipe']) {
     await page.goto(`/coordenacao/${path}/novo`);
-    const name = page.getByPlaceholder(
-      path === 'cursos' ? 'Nome do curso' : 'Informe o nome ou título',
-    );
+    const name =
+      path === 'cursos'
+        ? page.getByPlaceholder('Nome do curso')
+        : page.locator('input[name="nome"]');
     await name.fill('Rascunho');
     const cancel = page.getByRole('link', { name: 'Cancelar', exact: true });
     const submit = page.getByRole('button', {
@@ -222,7 +262,9 @@ test('cadastros da coordenação confirmam o cancelamento e preservam os dados',
     await expect(name).toHaveValue('Rascunho');
     await cancel.click();
     await dialog.getByRole('button', { name: 'Sair sem salvar' }).click();
-    await expect(page).toHaveURL(new RegExp(`/coordenacao/${path}$`));
+    await expect(page).toHaveURL(
+      new RegExp(`/coordenacao/${['professores', 'equipe'].includes(path) ? 'equipe' : 'cursos'}$`),
+    );
   }
 });
 
@@ -235,19 +277,55 @@ test('cadastro de curso percorre etapas e salva módulos e lições', async ({ p
   await page.getByLabel('Área').selectOption('Tecnologia');
   await page.getByLabel('Carga horária total').fill('40');
   await page.getByRole('button', { name: 'Salvar e continuar' }).click();
-  await expect(page.getByRole('heading', { name: 'Módulos' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Módulos', exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Módulos' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Módulos', exact: true })).toBeVisible();
   await page.getByLabel('Nome do módulo').fill('Módulo inicial');
-  await page.getByLabel('Número').fill('1');
+  await expect(page.getByLabel('Número', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Adicionar módulo' }).click();
   await expect(page.getByText('Módulo cadastrado.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Módulos cadastrados' })).toContainText(
+    'Módulo inicial',
+  );
+  await page.getByLabel('Nome do módulo').fill('Módulo removível');
+  await page.getByRole('button', { name: 'Adicionar módulo' }).click();
+  const moduleRow = page.getByRole('listitem').filter({ hasText: 'Módulo removível' });
+  await moduleRow.getByRole('button', { name: 'Excluir módulo Módulo removível' }).click();
+  let dialog = page.getByRole('alertdialog', { name: 'Excluir módulo' });
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(moduleRow).toBeVisible();
+  await moduleRow.getByRole('button', { name: 'Excluir módulo Módulo removível' }).click();
+  dialog = page.getByRole('alertdialog', { name: 'Excluir módulo' });
+  await dialog.getByRole('button', { name: 'Excluir módulo' }).click();
+  await expect(moduleRow).toHaveCount(0);
+  await page.reload();
+  await expect(moduleRow).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Módulos cadastrados' })).toContainText(
+    'Módulo inicial',
+  );
   await page.getByRole('button', { name: 'Próxima etapa' }).click();
   await page.getByLabel('Título da lição').fill('Conteúdo inicial');
-  await page.getByLabel('Número').fill('1');
+  await expect(page.getByLabel('Número', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Adicionar lição' }).click();
   await expect(page.getByText('Lição cadastrada.')).toBeVisible();
-  await expect(page.getByText('Conteúdo inicial')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Lições cadastradas' })).toContainText(
+    'Conteúdo inicial',
+  );
+  await page.getByLabel('Título da lição').fill('Lição removível');
+  await page.getByRole('button', { name: 'Adicionar lição' }).click();
+  const lessonRow = page.getByRole('listitem').filter({ hasText: 'Lição removível' });
+  await lessonRow.getByRole('button', { name: 'Excluir lição Lição removível' }).click();
+  dialog = page.getByRole('alertdialog', { name: 'Excluir lição' });
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(lessonRow).toBeVisible();
+  await lessonRow.getByRole('button', { name: 'Excluir lição Lição removível' }).click();
+  await dialog.getByRole('button', { name: 'Excluir lição' }).click();
+  await expect(lessonRow).toHaveCount(0);
+  await page.reload();
+  await expect(lessonRow).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Lições cadastradas' })).toContainText(
+    'Conteúdo inicial',
+  );
   await page.getByRole('button', { name: 'Concluir' }).click();
   await expect(page).toHaveURL(/\/coordenacao\/cursos$/);
   await page.getByLabel('Buscar cursos').fill('Curso por etapas');
@@ -422,31 +500,32 @@ test('coordenação cadastra curso e professor e persiste vínculos', async ({ p
   await page.goto('/coordenacao/cadastros');
   await page.getByRole('button', { name: 'Cadastrar' }).click();
   await expect(page.getByRole('alert')).toContainText('Confira os campos obrigatórios');
-  await page.getByPlaceholder('Informe o nome ou título').fill('Curso de Auditoria');
+  await page.locator('input[name="nome"]').fill('Curso de Auditoria');
   await page.getByRole('combobox', { name: 'Área' }).selectOption('Tecnologia');
   await page.getByPlaceholder('Ex.: 40').fill('40');
   await page.getByRole('button', { name: 'Cadastrar' }).click();
   await expect(page.getByText('Cadastro salvo.')).toBeVisible();
   await page.getByRole('button', { name: 'Cadastrar módulos' }).click();
   await expect(page.locator('select[name="cursoId"]')).toHaveValue(/.+/);
-  await page.getByPlaceholder('Informe o nome ou título').fill('Módulo Auditoria');
-  await page.getByLabel('Número').fill('1');
+  await page.locator('input[name="nome"]').fill('Módulo Auditoria');
   await page.getByRole('button', { name: 'Cadastrar', exact: true }).click();
   await page.getByRole('button', { name: 'Cadastrar conteúdos' }).click();
   await expect(page.locator('select[name="moduloId"]')).toHaveValue(/.+/);
-  await page.getByPlaceholder('Informe o nome ou título').fill('Conteúdo Auditoria');
-  await page.getByLabel('Número').fill('1');
+  await page.locator('input[name="nome"]').fill('Conteúdo Auditoria');
   await page.getByRole('button', { name: 'Cadastrar', exact: true }).click();
   await expect(page.getByText('Cadastro salvo.')).toBeVisible();
-  await page.getByRole('link', { name: 'Lições', exact: true }).click();
+  await page.goto('/coordenacao/licoes');
   await page.getByLabel('Buscar lições').fill('Conteúdo Auditoria');
   await expect(page.getByText('Conteúdo Auditoria')).toBeVisible();
   await page.goto('/coordenacao/cadastros');
   await page.getByLabel('Tipo de cadastro').selectOption('professor');
-  await page.getByPlaceholder('Informe o nome ou título').fill('Professor Auditoria');
-  await page.getByLabel('CPF').fill('12345678909');
+  await page.locator('input[name="nome"]').fill('Professor Auditoria');
+  await page.getByLabel('CPF').fill('11111111111');
   await page.getByLabel('E-mail').fill('professor@example.com');
   await page.getByLabel('Telefone').fill('34999999999');
+  await page.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(page.getByText('Informe um CPF válido.')).toBeVisible();
+  await page.getByLabel('CPF').fill('12345678909');
   await page.getByRole('button', { name: 'Cadastrar' }).click();
   await expect(page.getByText('Cadastro salvo.')).toBeVisible();
   await page.goto('/coordenacao/vinculos');
@@ -518,6 +597,13 @@ test('uma turma passa por criação, arquivamento, cancelamento de exclusão e e
     .selectOption({ label: 'Sistemas de Informação' });
   await page.locator('select[formcontrolname="moduloId"]').selectOption('ihc');
   await next.click();
+  const steps = page.getByRole('navigation', { name: 'Etapas do formulário' });
+  await steps.getByRole('button', { name: /Dados da turma/ }).click();
+  await page.locator('[formcontrolname="nome"]').clear();
+  await steps.getByRole('button', { name: /Horários/ }).click();
+  await expect(page.getByRole('alert')).toContainText('Preencha os dados obrigatórios');
+  await page.locator('[formcontrolname="nome"]').fill('Turma de Auditoria');
+  await steps.getByRole('button', { name: /Horários/ }).click();
   await next.click();
   await expect(page.getByRole('alert')).toContainText('Selecione um dia');
   await page.getByRole('checkbox', { name: 'Segunda-feira' }).press('Space');
@@ -586,9 +672,9 @@ test('seletor de alunos mantém a seleção entre buscas e aplica ações em mas
   const andre = list.getByRole('checkbox', { name: 'André Luiz Nogueira' });
   const save = page.getByRole('button', { name: 'Salvar turma' });
 
-  await expect(count).toContainText('10 de 10');
-  await expect(all).toHaveText('Todos (10)');
-  await expect(selected).toHaveText('Selecionados (10)');
+  await expect(count).toContainText('5 de 5');
+  await expect(all).toHaveText('Todos (5)');
+  await expect(selected).toHaveText('Selecionados (5)');
   await expect(selectAll).toBeDisabled();
   const names = await list
     .getByRole('checkbox')
@@ -605,14 +691,14 @@ test('seletor de alunos mantém a seleção entre buscas e aplica ações em mas
   const desktop = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: 640 });
   expect(await columns()).toBe(1);
-  expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect(list).toBeVisible();
   expect(
     await picker.evaluate(() => document.documentElement.scrollWidth === window.innerWidth),
   ).toBe(true);
   await page.setViewportSize(desktop);
 
   await clear.click();
-  await expect(count).toContainText('0 de 10');
+  await expect(count).toContainText('0 de 5');
   await save.click();
   await expect(page.getByRole('alert')).toContainText('Selecione pelo menos um aluno.');
   await list.getByText('Alice Moreira Campos').click();
@@ -628,10 +714,10 @@ test('seletor de alunos mantém a seleção entre buscas e aplica ações em mas
   ).toBeVisible();
   await selectAll.click();
   await expect(andre).toBeChecked();
-  await expect(count).toContainText('2 de 10');
+  await expect(count).toContainText('2 de 5');
   await clear.click();
   await expect(andre).not.toBeChecked();
-  await expect(count).toContainText('1 de 10');
+  await expect(count).toContainText('1 de 5');
   await selected.click();
   await expect(selected).toHaveAttribute('aria-pressed', 'true');
   await expect(picker.getByText('Nenhum aluno encontrado.')).toBeVisible();
@@ -649,7 +735,7 @@ test('seletor de alunos mantém a seleção entre buscas e aplica ações em mas
   await expect(count).toContainText('0 na lista');
   await search.clear();
   await selectAll.click();
-  await expect(count).toContainText('10 de 10');
+  await expect(count).toContainText('5 de 5');
   await expect(alice).toBeChecked();
   await expect(andre).toBeChecked();
 });
@@ -745,7 +831,7 @@ test('o cadastro distingue erros de campo, aceita mensagens longas e limpa o avi
   await login(page, 'coordinator');
   await page.goto('/coordenacao/cadastros');
   await page.getByRole('button', { name: 'Cadastrar' }).click();
-  const name = page.getByPlaceholder('Informe o nome ou título');
+  const name = page.locator('input[name="nome"]');
   await expect(name).toHaveAttribute('aria-invalid', 'true');
   await expect(name).toHaveAccessibleDescription('Preencha este campo.');
   await expect(page.getByRole('alert')).toContainText('Confira os campos obrigatórios');

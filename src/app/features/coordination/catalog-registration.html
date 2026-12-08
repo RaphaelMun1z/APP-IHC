@@ -1,7 +1,7 @@
 <section class="form-wizard-panel">
   <header class="coordination-heading">
-    <h2>Cadastros pedagógicos</h2>
-    <p>Preencha os dados para cadastrar.</p>
+    <h2>{{ registrationTitle }}</h2>
+    <p>Preencha os campos para concluir o cadastro.</p>
   </header>
   <form
     class="form-grid"
@@ -94,7 +94,7 @@
         "
         name="nome"
         [(ngModel)]="name"
-        placeholder="Informe o nome ou título"
+        [placeholder]="kind === 'licao' ? 'Título da lição' : 'Informe o nome'"
         required
         maxlength="150"
       />
@@ -104,37 +104,6 @@
         }}</small>
       }
     </label>
-    @if (kind === 'modulo' || kind === 'licao') {
-      <label class="field"
-        ><span id="catalog-numero-label"
-          >Número <span class="required-mark" aria-hidden="true">*</span></span
-        >
-        <input
-          #numeroField="ngModel"
-          aria-labelledby="catalog-numero-label"
-          [attr.aria-invalid]="
-            numeroField.touched && (numeroField.invalid || !isInteger(numeroField.value))
-          "
-          [attr.aria-describedby]="
-            numeroField.touched && (numeroField.invalid || !isInteger(numeroField.value))
-              ? 'catalog-numero-error'
-              : null
-          "
-          name="numero"
-          type="number"
-          min="1"
-          step="1"
-          placeholder="Ex.: 1"
-          [(ngModel)]="number"
-          required
-        />
-        @if (numeroField.touched && (numeroField.invalid || !isInteger(numeroField.value))) {
-          <small id="catalog-numero-error" class="field-error">{{
-            numeroField.errors ? (numeroField.errors | fieldError) : 'Informe um número inteiro.'
-          }}</small>
-        }
-      </label>
-    }
     @if (kind === 'curso') {
       <label class="field"
         ><span id="catalog-area-label"
@@ -208,6 +177,7 @@
           name="cpf"
           [(ngModel)]="cpf"
           appInputMask="cpf"
+          appCpfValidator
           inputmode="numeric"
           placeholder="000.000.000-00"
           required
@@ -216,8 +186,8 @@
         />
         @if (cpfField.touched && cpfField.invalid) {
           <small id="catalog-cpf-error" class="field-error">{{
-            cpfField.errors?.['pattern']
-              ? 'Informe um CPF com 11 dígitos.'
+            cpfField.errors?.['pattern'] || cpfField.errors?.['cpf']
+              ? 'Informe um CPF válido.'
               : (cpfField.errors | fieldError)
           }}</small>
         }
@@ -273,7 +243,11 @@
         }
       </label>
     }
-    <app-feedback [message]="catalogMessage()" [error]="catalogError()" (dismissed)="catalogMessage.set('')" />
+    <app-feedback
+      [message]="catalogMessage()"
+      [error]="catalogError()"
+      (dismissed)="catalogMessage.set('')"
+    />
     @if (nextRegistration(); as next) {
       <div class="app-actions">
         <button
@@ -297,7 +271,7 @@
         type="submit"
         [disabled]="requests.saving()"
       >
-        Cadastrar
+        {{ requests.saving() ? 'Cadastrando...' : 'Cadastrar' }}
       </button>
     </nav>
   </form>

@@ -1,18 +1,32 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CatalogStore } from '../../academic/catalog.store';
 import type { CourseModule } from '../../domain/models';
-import { ListHeader } from '../../shared/ui/list-header';
 import { Pagination, TablePage } from '../../shared/ui/pagination';
+import { Action } from '../../shared/ui/action';
+import { teachingAssignments } from '../../domain/academic-records';
+import { ClassesStore } from '../classes/classes.store';
 
 @Component({
   selector: 'app-academic-catalog',
-  imports: [ListHeader, Pagination],
+  imports: [Pagination, RouterLink, Action],
   templateUrl: './academic-catalog.html',
   styleUrl: './academic-catalog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AcademicCatalog {
+  readonly section = inject(ActivatedRoute).snapshot.data['section'];
   private readonly catalog = inject(CatalogStore).catalog;
+  private readonly classes = inject(ClassesStore);
+  readonly classesByTeacher = computed(() => {
+    const result = new Map<string, ReturnType<ClassesStore['accessible']>>();
+    for (const group of this.classes.accessible()) {
+      for (const { professorId } of teachingAssignments(group)) {
+        result.set(professorId, [...(result.get(professorId) ?? []), group]);
+      }
+    }
+    return result;
+  });
   lessons(module: CourseModule) {
     const curriculum = module.curriculo ?? [];
     const legacy = module.licoes.flatMap((titulo, index) =>
@@ -21,6 +35,15 @@ export class AcademicCatalog {
     return [...curriculum, ...legacy].sort((a, b) => a.numero - b.numero);
   }
   readonly courses = computed(() => this.catalog().cursos);
+  readonly coursesByCoordinator = computed(() => {
+    const result = new Map<string, ReturnType<typeof this.courses>>();
+    for (const course of this.courses()) {
+      if (course.coordenadorId) {
+        result.set(course.coordenadorId, [...(result.get(course.coordenadorId) ?? []), course]);
+      }
+    }
+    return result;
+  });
   readonly people = computed(() => [
     ...this.catalog().professores.map((person) => ({ ...person, role: 'Professor' })),
     ...(this.catalog().coordenadores ?? []).map((person) => ({

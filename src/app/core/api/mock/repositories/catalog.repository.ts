@@ -100,6 +100,62 @@ export class MockCatalogRepository {
     return user?.perfil === 'coordenacao' ? this.requireCoordinator() : demoCoordinator.id;
   }
 
+  deleteModule(courseId: string, moduleId: string, usedByClass: boolean) {
+    this.requireCoordinator();
+    const catalog = this.records();
+    const course = catalog.cursos.find((item) => item.id === courseId);
+    if (!course || !course.modulos.some((item) => item.id === moduleId))
+      throw new ApiFailure(404, { code: 'NOT_FOUND', message: 'Módulo não encontrado.' });
+    if (usedByClass)
+      throw new ApiFailure(409, {
+        code: 'MODULE_IN_USE',
+        message: 'Este módulo está vinculado a uma turma e não pode ser excluído.',
+      });
+    this.storage.write(storageKeys.catalog, {
+      ...catalog,
+      cursos: catalog.cursos.map((item) =>
+        item.id === courseId
+          ? { ...item, modulos: item.modulos.filter((module) => module.id !== moduleId) }
+          : item,
+      ),
+    });
+    return this.snapshot();
+  }
+
+  deleteLesson(courseId: string, moduleId: string, title: string, usedByLesson: boolean) {
+    this.requireCoordinator();
+    const catalog = this.records();
+    const course = catalog.cursos.find((item) => item.id === courseId);
+    const module = course?.modulos.find((item) => item.id === moduleId);
+    if (!module || !module.licoes.includes(title))
+      throw new ApiFailure(404, { code: 'NOT_FOUND', message: 'Lição não encontrada.' });
+    if (usedByLesson)
+      throw new ApiFailure(409, {
+        code: 'LESSON_IN_USE',
+        message: 'Esta lição está vinculada a uma aula registrada e não pode ser excluída.',
+      });
+    this.storage.write(storageKeys.catalog, {
+      ...catalog,
+      cursos: catalog.cursos.map((item) =>
+        item.id !== courseId
+          ? item
+          : {
+              ...item,
+              modulos: item.modulos.map((entry) =>
+                entry.id !== moduleId
+                  ? entry
+                  : {
+                      ...entry,
+                      licoes: entry.licoes.filter((lesson) => lesson !== title),
+                      curriculo: entry.curriculo?.filter((lesson) => lesson.titulo !== title),
+                    },
+              ),
+            },
+      ),
+    });
+    return this.snapshot();
+  }
+
   register(input: Record<string, unknown>) {
     const coordenadorId = this.requireCoordinator();
     const catalog = this.records();

@@ -1,232 +1,267 @@
-<main class="app-page management-page">
-  <section class="surface content-scroll management-panel" aria-label="Cadastro de curso">
-    <div class="management-form form-wizard">
-      <div class="form-wizard-layout" [attr.inert]="requests.saving() ? '' : null">
-        <nav class="form-wizard-sidebar" aria-label="Etapas do formulário">
-          <ol>
-            @for (item of steps; track item) {
-              <li [class.is-complete]="$index < step()">
-                <button
-                  type="button"
-                  [disabled]="!courseId()"
-                  [attr.aria-current]="$index === step() ? 'step' : null"
-                  (click)="goToStep($index)"
-                >
-                  <span class="form-wizard-step-number">{{ $index + 1 }}</span><span
-                    class="form-wizard-step-copy"
-                    ><strong>{{ item }}</strong></span
-                  >
-                </button>
-              </li>
-            }
-          </ol>
-        </nav>
-        <div class="form-wizard-content">
-          @if (step() === 0) {
-            <section class="form-wizard-panel">
-              <h2>Dados do curso</h2>
-              @if (courseId()) {
-                <p>
-                  {{ course()?.nome }} · {{ course()?.area }} · {{ course()?.cargaHorariaTotal }} h
-                </p>
-              } @else {
-                <form
-                  id="course-form"
-                  class="form-grid"
-                  [formGroup]="courseForm"
-                  (ngSubmit)="saveCourse()"
-                >
-                  <label class="field"
-                    ><span>Nome <span class="required-mark" aria-hidden="true">*</span></span
-                    ><input
-                      formControlName="nome"
-                      placeholder="Nome do curso"
-                      maxlength="150"
-                      required
-                      [attr.aria-invalid]="
-                        courseForm.controls.nome.touched && courseForm.controls.nome.invalid
-                      "
-                    />
-                    @if (courseForm.controls.nome.touched && courseForm.controls.nome.invalid) {
-                      <small class="field-error">Informe o nome do curso.</small>
-                    }
-                  </label>
-                  <label class="field"
-                    ><span>Área <span class="required-mark" aria-hidden="true">*</span></span
-                    ><select formControlName="area" required>
-                      <option value="">Selecione uma área</option>
-                      @for (area of areas(); track area) {
-                        <option [value]="area">{{ area }}</option>
-                      }
-                    </select></label
-                  >
-                  <label class="field"
-                    ><span
-                      >Carga horária total
-                      <span class="required-mark" aria-hidden="true">*</span></span
-                    ><input
-                      formControlName="horas"
-                      type="number"
-                      min="1"
-                      step="1"
-                      placeholder="Ex.: 40"
-                      required
-                  /></label>
-                </form>
-              }
-            </section>
-          } @else if (step() === 1) {
-            <section class="form-wizard-panel">
-              <h2>Módulos</h2>
-              <p>O curso já foi salvo. Adicione módulos ou avance para as lições.</p>
-              @if (modules().length) {
-                <ul class="course-items">
-                  @for (module of modules(); track module.id) {
-                    <li>{{ module.numero }} · {{ module.nome }}</li>
-                  }
-                </ul>
-              }
-              <form
-                id="module-form"
-                class="form-grid"
-                [formGroup]="moduleForm"
-                (ngSubmit)="saveModule()"
+<div class="management-form form-wizard">
+  <div class="form-wizard-layout" [attr.inert]="requests.saving() ? '' : null">
+    <nav class="form-wizard-sidebar" aria-label="Etapas do formulário">
+      <ol>
+        @for (item of steps; track item) {
+          <li [class.is-complete]="$index < step()">
+            <button
+              type="button"
+              [disabled]="!courseId()"
+              [attr.aria-current]="$index === step() ? 'step' : null"
+              (click)="goToStep($index)"
+            >
+              <span class="form-wizard-step-number">{{ $index + 1 }}</span><span
+                class="form-wizard-step-copy"
+                ><strong>{{ item }}</strong></span
               >
-                <label class="field"
-                  ><span
-                    >Nome do módulo <span class="required-mark" aria-hidden="true">*</span></span
-                  ><input
-                    formControlName="nome"
-                    maxlength="150"
-                    placeholder="Nome do módulo"
-                    required
-                /></label>
-                <label class="field"
-                  ><span>Número <span class="required-mark" aria-hidden="true">*</span></span
-                  ><input
-                    formControlName="numero"
-                    type="number"
-                    min="1"
-                    step="1"
-                    placeholder="Ex.: 1"
-                    required
-                /></label>
-                <button appAction="add" class="app-button form-action" type="submit">
-                  Adicionar módulo
-                </button>
-              </form>
-            </section>
+            </button>
+          </li>
+        }
+      </ol>
+    </nav>
+    <div class="form-wizard-content">
+      @if (step() === 0) {
+        <section class="form-wizard-panel">
+          <h2>Dados do curso</h2>
+          @if (courseId()) {
+            <p>{{ course()?.nome }} · {{ course()?.area }} · {{ course()?.cargaHorariaTotal }} h</p>
           } @else {
-            <section class="form-wizard-panel">
-              <h2>Lições</h2>
-              <p>Adicione lições aos módulos cadastrados ou conclua o cadastro.</p>
-              @if (modules().length) {
-                <form
-                  id="lesson-form"
-                  class="form-grid"
-                  [formGroup]="lessonForm"
-                  (ngSubmit)="saveLesson()"
+            <form
+              id="course-form"
+              class="form-grid"
+              [formGroup]="courseForm"
+              (ngSubmit)="saveCourse()"
+            >
+              <label class="field"
+                ><span>Nome <span class="required-mark" aria-hidden="true">*</span></span
+                ><input
+                  formControlName="nome"
+                  placeholder="Nome do curso"
+                  maxlength="150"
+                  required
+                  [attr.aria-invalid]="
+                    courseForm.controls.nome.touched && courseForm.controls.nome.invalid
+                  "
+                />
+                @if (courseForm.controls.nome.touched && courseForm.controls.nome.invalid) {
+                  <small class="field-error">Informe o nome do curso.</small>
+                }
+              </label>
+              <label class="field"
+                ><span>Área <span class="required-mark" aria-hidden="true">*</span></span
+                ><select formControlName="area" required>
+                  <option value="">Selecione uma área</option>
+                  @for (area of areas(); track area) {
+                    <option [value]="area">{{ area }}</option>
+                  }
+                </select></label
+              >
+              <label class="field"
+                ><span
+                  >Carga horária total <span class="required-mark" aria-hidden="true">*</span></span
+                ><input
+                  formControlName="horas"
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="Ex.: 40"
+                  required
+              /></label>
+            </form>
+          }
+        </section>
+      } @else if (step() === 1) {
+        <section class="form-wizard-panel">
+          <h2>Módulos</h2>
+          <p>O curso já foi salvo. Adicione módulos ou avance para as lições.</p>
+          <form
+            id="module-form"
+            class="form-grid"
+            [formGroup]="moduleForm"
+            (ngSubmit)="saveModule()"
+          >
+            <label class="field"
+              ><span>Nome do módulo <span class="required-mark" aria-hidden="true">*</span></span
+              ><input
+                formControlName="nome"
+                maxlength="150"
+                placeholder="Nome do módulo"
+                required
+                [attr.aria-invalid]="
+                  moduleForm.controls.nome.touched && moduleForm.controls.nome.invalid
+                "
+              />
+              @if (moduleForm.controls.nome.touched && moduleForm.controls.nome.invalid) {
+                <small class="field-error">Informe o nome do módulo.</small>
+              }
+            </label>
+            <button
+              appAction="add"
+              class="app-button form-action primary inline-add"
+              type="submit"
+              [disabled]="requests.saving()"
+            >
+              Adicionar módulo
+            </button>
+          </form>
+          <section class="registered-items" aria-labelledby="registered-modules-title">
+            <div class="registered-items-header">
+              <h3 id="registered-modules-title">Módulos cadastrados</h3>
+              <span>{{ modules().length }}</span>
+            </div>
+            @if (modules().length) {
+              <ul class="course-items">
+                @for (module of modules(); track module.id) {
+                  <li>
+                    <span class="material-symbols-outlined" aria-hidden="true">folder</span>
+                    <span class="item-name">{{ module.nome }}</span>
+                    <button
+                      appAction="delete"
+                      class="icon-button danger"
+                      type="button"
+                      title="Excluir módulo"
+                      [attr.aria-label]="'Excluir módulo ' + module.nome"
+                      [disabled]="requests.saving()"
+                      (click)="removeModule(module)"
+                    ></button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="registered-items-empty">Nenhum módulo cadastrado ainda.</p>
+            }
+          </section>
+        </section>
+      } @else {
+        <section class="form-wizard-panel">
+          <h2>Lições</h2>
+          <p>Adicione lições aos módulos cadastrados ou conclua o cadastro.</p>
+          @if (modules().length) {
+            <form
+              id="lesson-form"
+              class="form-grid"
+              [formGroup]="lessonForm"
+              (ngSubmit)="saveLesson()"
+            >
+              <label class="field"
+                ><span>Módulo <span class="required-mark" aria-hidden="true">*</span></span
+                ><select
+                  formControlName="modulo"
+                  required
+                  (change)="moduleId.set(lessonForm.controls.modulo.value)"
                 >
-                  <label class="field"
-                    ><span>Módulo <span class="required-mark" aria-hidden="true">*</span></span
-                    ><select
-                      formControlName="modulo"
-                      required
-                      (change)="moduleId.set(lessonForm.controls.modulo.value)"
-                    >
-                      <option value="">Selecione um módulo</option>
-                      @for (module of modules(); track module.id) {
-                        <option [value]="module.id">{{ module.nome }}</option>
-                      }
-                    </select></label
-                  >
-                  <label class="field"
-                    ><span
-                      >Título da lição <span class="required-mark" aria-hidden="true">*</span></span
-                    ><input
-                      formControlName="titulo"
-                      maxlength="150"
-                      placeholder="Título da lição"
-                      required
-                  /></label>
-                  <label class="field"
-                    ><span>Número <span class="required-mark" aria-hidden="true">*</span></span
-                    ><input
-                      formControlName="numero"
-                      type="number"
-                      min="1"
-                      step="1"
-                      placeholder="Ex.: 1"
-                      required
-                  /></label>
-                  <button appAction="add" class="app-button form-action" type="submit">
-                    Adicionar lição
-                  </button>
-                </form>
-                @if (selectedModule()?.licoes?.length) {
+                  <option value="">Selecione um módulo</option>
+                  @for (module of modules(); track module.id) {
+                    <option [value]="module.id">{{ module.nome }}</option>
+                  }
+                </select></label
+              >
+              <label class="field"
+                ><span>Título da lição <span class="required-mark" aria-hidden="true">*</span></span
+                ><input
+                  formControlName="titulo"
+                  maxlength="150"
+                  placeholder="Título da lição"
+                  required
+                  [attr.aria-invalid]="
+                    lessonForm.controls.titulo.touched && lessonForm.controls.titulo.invalid
+                  "
+                />
+                @if (lessonForm.controls.titulo.touched && lessonForm.controls.titulo.invalid) {
+                  <small class="field-error">Informe o título da lição.</small>
+                }
+              </label>
+              <button
+                appAction="add"
+                class="app-button form-action primary inline-add"
+                type="submit"
+                [disabled]="requests.saving()"
+              >
+                Adicionar lição
+              </button>
+            </form>
+            @if (selectedModule(); as module) {
+              <section class="registered-items" aria-labelledby="registered-lessons-title">
+                <div class="registered-items-header">
+                  <h3 id="registered-lessons-title">Lições cadastradas</h3>
+                  <span>{{ module.licoes.length }}</span>
+                </div>
+                <p class="registered-items-context">{{ module.nome }}</p>
+                @if (module.licoes.length) {
                   <ul class="course-items">
-                    @for (lesson of selectedModule()?.licoes; track $index) {
-                      <li>{{ lesson }}</li>
+                    @for (lesson of module.licoes; track $index) {
+                      <li>
+                        <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+                        <span class="item-name">{{ lesson }}</span>
+                        <button
+                          appAction="delete"
+                          class="icon-button danger"
+                          type="button"
+                          title="Excluir lição"
+                          [attr.aria-label]="'Excluir lição ' + lesson"
+                          [disabled]="requests.saving()"
+                          (click)="removeLesson(lesson)"
+                        ></button>
+                      </li>
                     }
                   </ul>
+                } @else {
+                  <p class="registered-items-empty">Nenhuma lição cadastrada neste módulo.</p>
                 }
-              } @else {
-                <p>Cadastre um módulo para adicionar lições.</p>
-              }
-            </section>
-          }
-          <app-feedback [message]="message()" [error]="error()" (dismissed)="message.set('')" />
-          @if (!(step() === 0 && courseId()) && (step() !== 2 || modules().length)) {
-            <p class="required-note">* Campos obrigatórios</p>
-          }
-          <nav class="form-wizard-actions" aria-label="Navegação das etapas">
-            <a
-              appAction="close"
-              class="app-button form-action danger"
-              routerLink="/coordenacao/cursos"
-              >Cancelar</a
-            >
-            @if (step() > 0) {
-              <button
-                appAction="arrow_back"
-                class="app-button form-action"
-                type="button"
-                (click)="goToStep(step() - 1)"
-              >
-                Voltar
-              </button>
+              </section>
             }
-            @if (step() === 0 && !courseId()) {
-              <button
-                appAction="arrow_forward"
-                class="app-button form-action primary"
-                type="submit"
-                form="course-form"
-              >
-                Salvar e continuar
-              </button>
-            } @else if (step() < 2) {
-              <button
-                appAction="arrow_forward"
-                class="app-button form-action primary"
-                type="button"
-                (click)="goToStep(step() + 1)"
-              >
-                Próxima etapa
-              </button>
-            } @else {
-              <button
-                appAction="check"
-                class="app-button form-action primary"
-                type="button"
-                (click)="finish()"
-              >
-                Concluir
-              </button>
-            }
-          </nav>
-        </div>
-      </div>
+          } @else {
+            <p>Cadastre um módulo para adicionar lições.</p>
+          }
+        </section>
+      }
+      <app-feedback [message]="message()" [error]="error()" (dismissed)="message.set('')" />
+      @if (!(step() === 0 && courseId()) && (step() !== 2 || modules().length)) {
+        <p class="required-note">* Campos obrigatórios</p>
+      }
+      <nav class="form-wizard-actions" aria-label="Navegação das etapas">
+        <a appAction="close" class="app-button form-action danger" routerLink="/coordenacao/cursos"
+          >Cancelar</a
+        >
+        @if (step() > 0) {
+          <button
+            appAction="arrow_back"
+            class="app-button form-action"
+            type="button"
+            (click)="goToStep(step() - 1)"
+          >
+            Voltar
+          </button>
+        }
+        @if (step() === 0 && !courseId()) {
+          <button
+            appAction="arrow_forward"
+            class="app-button form-action primary"
+            type="submit"
+            form="course-form"
+          >
+            Salvar e continuar
+          </button>
+        } @else if (step() < 2) {
+          <button
+            appAction="arrow_forward"
+            class="app-button form-action primary"
+            type="button"
+            (click)="goToStep(step() + 1)"
+          >
+            Próxima etapa
+          </button>
+        } @else {
+          <button
+            appAction="check"
+            class="app-button form-action primary"
+            type="button"
+            (click)="finish()"
+          >
+            Concluir
+          </button>
+        }
+      </nav>
     </div>
-  </section>
-</main>
+  </div>
+</div>

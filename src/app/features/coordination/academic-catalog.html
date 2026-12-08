@@ -1,131 +1,192 @@
-<section class="catalog-section">
-  <app-list-header
-    title="Cursos, módulos e lições"
-    [count]="filteredCourses().length"
-    singular="curso"
-    plural="cursos"
-  />
-  <label class="catalog-search"
-    ><span>Buscar cursos, módulos ou lições</span>
-    <input
-      #courseQuery
-      type="search"
-      placeholder="Buscar no catálogo"
-      [value]="courseSearch()"
-      (input)="searchCourses(courseQuery.value)"
-    />
-  </label>
-  <div class="catalog-list">
-    @for (course of visibleCourses(); track course.id) {
-      <details class="catalog-course">
-        <summary>
-          <span class="material-symbols-outlined catalog-icon" aria-hidden="true">menu_book</span>
-          <span class="catalog-summary"
-            ><strong>{{ course.nome }}</strong
-            ><small
-              >{{ course.area || 'Área não informada' }} ·
-              {{
-                course.cargaHorariaTotal === undefined
-                  ? 'Carga horária não informada'
-                  : course.cargaHorariaTotal + ' h'
-              }}</small
-            ></span
-          >
-          <span class="material-symbols-outlined expand-icon" aria-hidden="true">expand_more</span>
-        </summary>
-        <div class="catalog-children">
-          @for (module of course.modulos; track module.id) {
-            <details class="catalog-module">
-              <summary>
-                <span class="material-symbols-outlined catalog-icon" aria-hidden="true"
-                  >folder_open</span
-                ><strong>{{ module.numero ? module.numero + '. ' : '' }}{{ module.nome }}</strong
-                ><span class="material-symbols-outlined expand-icon" aria-hidden="true"
-                  >expand_more</span
+@if (section === 'cursos') {
+  <section class="catalog-section">
+    <div class="catalog-header">
+      <div class="catalog-title">
+        <h2>Cursos, módulos e lições</h2>
+        <span aria-live="polite"
+          >{{ filteredCourses().length }}
+          {{ filteredCourses().length === 1 ? 'curso' : 'cursos' }}</span
+        >
+      </div>
+      <a appAction="add" class="app-button primary" routerLink="/coordenacao/cursos/novo"
+        >Novo curso</a
+      >
+    </div>
+    <label class="catalog-search"
+      ><span>Buscar cursos, módulos ou lições</span>
+      <input
+        #courseQuery
+        type="search"
+        placeholder="Buscar curso, módulo ou lição..."
+        [value]="courseSearch()"
+        (input)="searchCourses(courseQuery.value)"
+      />
+    </label>
+    <div class="catalog-list">
+      @for (course of visibleCourses(); track course.id) {
+        <details class="catalog-course">
+          <summary>
+            <span class="material-symbols-outlined catalog-icon" aria-hidden="true">menu_book</span>
+            <span class="catalog-summary"
+              ><strong>{{ course.nome }}</strong
+              ><small
+                >{{ course.area || 'Área não informada' }} ·
+                {{
+                  course.cargaHorariaTotal === undefined
+                    ? 'Carga horária não informada'
+                    : course.cargaHorariaTotal + ' h'
+                }}</small
+              ></span
+            >
+            <span class="material-symbols-outlined expand-icon" aria-hidden="true"
+              >expand_more</span
+            >
+          </summary>
+          <div class="catalog-children">
+            <a
+              appAction="add"
+              class="app-button catalog-action"
+              routerLink="/coordenacao/modulos/novo"
+              [queryParams]="{ curso: course.id }"
+              >Novo módulo</a
+            >
+            @for (module of course.modulos; track module.id) {
+              <details class="catalog-module">
+                <summary>
+                  <span class="material-symbols-outlined catalog-icon" aria-hidden="true"
+                    >folder_open</span
+                  ><strong>{{ module.numero ? module.numero + '. ' : '' }}{{ module.nome }}</strong
+                  ><span class="material-symbols-outlined expand-icon" aria-hidden="true"
+                    >expand_more</span
+                  >
+                </summary>
+                <a
+                  appAction="add"
+                  class="app-button catalog-action"
+                  routerLink="/coordenacao/licoes/novo"
+                  [queryParams]="{ curso: course.id, modulo: module.id }"
+                  >Nova lição</a
                 >
-              </summary>
-              <ol>
-                @for (lesson of lessons(module); track $index) {
-                  <li [value]="lesson.numero">{{ lesson.titulo }}</li>
-                } @empty {
-                  <li class="catalog-empty">Nenhuma lição cadastrada.</li>
-                }
-              </ol>
-            </details>
-          } @empty {
-            <p class="catalog-empty">Nenhum módulo cadastrado.</p>
-          }
-        </div>
-      </details>
-    } @empty {
-      <p class="app-empty">Nenhum curso encontrado.</p>
+                <ol>
+                  @for (lesson of lessons(module); track $index) {
+                    <li [value]="lesson.numero">{{ lesson.titulo }}</li>
+                  } @empty {
+                    <li class="catalog-empty">Nenhuma lição cadastrada.</li>
+                  }
+                </ol>
+              </details>
+            } @empty {
+              <p class="catalog-empty">Nenhum módulo cadastrado.</p>
+            }
+          </div>
+        </details>
+      } @empty {
+        <p class="app-empty">Nenhum curso encontrado. Cadastre um curso ou altere a busca.</p>
+      }
+    </div>
+    @if (filteredCourses().length > coursePaging.size()) {
+      <app-pagination
+        [total]="filteredCourses().length"
+        [page]="coursePaging.current()"
+        [size]="coursePaging.size()"
+        (pageChange)="coursePaging.page.set($event)"
+        (sizeChange)="coursePaging.resize($event)"
+      />
     }
-  </div>
-  @if (filteredCourses().length > coursePaging.size()) {
-    <app-pagination
-      [total]="filteredCourses().length"
-      [page]="coursePaging.current()"
-      [size]="coursePaging.size()"
-      (pageChange)="coursePaging.page.set($event)"
-      (sizeChange)="coursePaging.resize($event)"
-    />
-  }
-</section>
-<section class="catalog-section">
-  <app-list-header
-    title="Equipe pedagógica"
-    [count]="filteredPeople().length"
-    singular="pessoa"
-    plural="pessoas"
-  />
-  <label class="catalog-search"
-    ><span>Buscar pessoas</span>
-    <input
-      #peopleQuery
-      type="search"
-      placeholder="Buscar por nome, perfil ou e-mail"
-      [value]="peopleSearch()"
-      (input)="searchPeople(peopleQuery.value)"
-    />
-  </label>
-  <div class="catalog-list">
-    @for (person of visiblePeople(); track person.role + person.id) {
-      <details class="catalog-person">
-        <summary>
-          <span class="material-symbols-outlined catalog-icon" aria-hidden="true">person</span
-          ><span class="catalog-summary"
-            ><strong>{{ person.nome }}</strong
-            ><small>{{ person.role }}</small></span
-          ><span class="material-symbols-outlined expand-icon" aria-hidden="true">expand_more</span>
-        </summary>
-        <dl class="person-details">
-          <div>
-            <dt>E-mail</dt>
-            <dd>{{ person.email || 'Não informado' }}</dd>
-          </div>
-          <div>
-            <dt>CPF</dt>
-            <dd>{{ person.cpf || 'Não informado' }}</dd>
-          </div>
-          @if (person.role === 'Professor') {
+  </section>
+} @else {
+  <section class="catalog-section">
+    <div class="catalog-header">
+      <div class="catalog-title">
+        <h2>Equipe pedagógica</h2>
+        <span aria-live="polite"
+          >{{ filteredPeople().length }}
+          {{ filteredPeople().length === 1 ? 'pessoa' : 'pessoas' }}</span
+        >
+      </div>
+      <a appAction="add" class="app-button primary" routerLink="/coordenacao/professores/novo"
+        >Novo professor</a
+      >
+    </div>
+    <label class="catalog-search"
+      ><span>Buscar pessoas</span>
+      <input
+        #peopleQuery
+        type="search"
+        placeholder="Buscar pessoa por nome, perfil ou e-mail..."
+        [value]="peopleSearch()"
+        (input)="searchPeople(peopleQuery.value)"
+      />
+    </label>
+    <div class="catalog-list">
+      @for (person of visiblePeople(); track person.role + person.id) {
+        <details class="catalog-person">
+          <summary>
+            <span class="material-symbols-outlined catalog-icon" aria-hidden="true">person</span
+            ><span class="catalog-summary"
+              ><strong>{{ person.nome }}</strong
+              ><small>{{ person.role }}</small></span
+            ><span class="material-symbols-outlined expand-icon" aria-hidden="true"
+              >expand_more</span
+            >
+          </summary>
+          <dl class="person-details">
             <div>
-              <dt>Telefone</dt>
-              <dd>{{ person.telefone || 'Não informado' }}</dd>
+              <dt>E-mail</dt>
+              <dd>{{ person.email || 'Não informado' }}</dd>
+            </div>
+            @if (person.role === 'Professor') {
+              <div>
+                <dt>CPF</dt>
+                <dd>{{ person.cpf || 'Não informado' }}</dd>
+              </div>
+              <div>
+                <dt>Telefone</dt>
+                <dd>{{ person.telefone || 'Não informado' }}</dd>
+              </div>
+            }
+          </dl>
+          @if (person.role === 'Professor') {
+            <div class="person-classes">
+              <h3>Turmas vinculadas</h3>
+              <ul>
+                @for (group of classesByTeacher().get(person.id) ?? []; track group.id) {
+                  <li>
+                    <a [routerLink]="['/turmas', group.id]">{{ group.nome }}</a>
+                    @if (!group.ativa) {
+                      <span>Arquivada</span>
+                    }
+                  </li>
+                } @empty {
+                  <li class="catalog-empty">Nenhuma turma vinculada.</li>
+                }
+              </ul>
+            </div>
+          } @else {
+            <div class="person-classes">
+              <h3>Cursos sob coordenação</h3>
+              <ul>
+                @for (course of coursesByCoordinator().get(person.id) ?? []; track course.id) {
+                  <li>{{ course.nome }}</li>
+                } @empty {
+                  <li class="catalog-empty">Nenhum curso associado.</li>
+                }
+              </ul>
             </div>
           }
-        </dl>
-      </details>
-    } @empty {
-      <p class="app-empty">Nenhuma pessoa encontrada.</p>
+        </details>
+      } @empty {
+        <p class="app-empty">Nenhuma pessoa encontrada. Cadastre alguém ou altere a busca.</p>
+      }
+    </div>
+    @if (filteredPeople().length > peoplePaging.size()) {
+      <app-pagination
+        [total]="filteredPeople().length"
+        [page]="peoplePaging.current()"
+        [size]="peoplePaging.size()"
+        (pageChange)="peoplePaging.page.set($event)"
+        (sizeChange)="peoplePaging.resize($event)"
+      />
     }
-  </div>
-  @if (filteredPeople().length > peoplePaging.size()) {
-    <app-pagination
-      [total]="filteredPeople().length"
-      [page]="peoplePaging.current()"
-      [size]="peoplePaging.size()"
-      (pageChange)="peoplePaging.page.set($event)"
-      (sizeChange)="peoplePaging.resize($event)"
-    />
-  }
-</section>
+  </section>
+}

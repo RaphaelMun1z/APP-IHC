@@ -165,11 +165,6 @@ const students: readonly Student[] = [
   'Beatriz Faria Lopes',
   'Cauã dos Santos Mota',
   'Helena Ribeiro Duarte',
-  'Júlia Fernandes Rocha',
-  'Leandro Melo Teixeira',
-  'Luana Pereira Reis',
-  'Mateus Vieira Pinto',
-  'Sofia Martins Neves',
 ].map((nome, index) => ({
   id: `aluno-demo-${String(index + 1).padStart(2, '0')}`,
   nome,
@@ -188,8 +183,8 @@ export const demoCourse: Course = {
     nome: plan.subject,
     cursoId: demoCourseId,
     numero: index + 1,
-    licoes: plan.lessons.map(([, title]) => title),
-    curriculo: plan.lessons.map(([, titulo], lessonIndex) => ({
+    licoes: plan.lessons.slice(0, 5).map(([, title]) => title),
+    curriculo: plan.lessons.slice(0, 5).map(([, titulo], lessonIndex) => ({
       id: `${plan.id}-${lessonIndex + 1}`,
       moduloId: plan.id,
       coordenadorId: demoCoordinator.id,
@@ -233,7 +228,9 @@ export function buildDemoData() {
     const calls: Record<string, AttendanceData[string][string]> = {};
     attendance[id] = calls;
 
-    for (const [index, [data, title, notas, assessedCriteria]] of plan.lessons.entries()) {
+    for (const [index, [data, title, notas, assessedCriteria]] of plan.lessons
+      .slice(0, 5)
+      .entries()) {
       const lessonId = `aula-${id}-${index + 1}`;
       const atualizadoEm = `${data}T15:00:00-03:00`;
       lessons.push({

@@ -21,10 +21,12 @@ import { Feedback } from '../../shared/ui/feedback';
 import { InputMask } from '../../shared/ui/input-mask';
 import { errorMessage } from '../../shared/utils/errors';
 import { ClassesStore } from '../classes/classes.store';
+import { nextLessonNumber, nextModuleNumber } from './catalog-order';
+import { CpfValidator } from '../../shared/ui/cpf-validator';
 
 @Component({
   selector: 'app-catalog-registration',
-  imports: [InputMask, Action, Feedback, FieldError, FormsModule, RouterLink],
+  imports: [InputMask, Action, Feedback, FieldError, FormsModule, RouterLink, CpfValidator],
   templateUrl: './catalog-registration.html',
   styleUrl: './coordination-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,8 +35,8 @@ export class CatalogRegistration implements UnsavedChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly contextual = !!this.route.snapshot.data['kind'];
-  readonly backLink = this.contextual
-    ? `/coordenacao/${this.route.snapshot.url[0]?.path ?? 'cursos'}`
+  readonly backLink = ['professor', 'coordenador'].includes(this.route.snapshot.data['kind'])
+    ? '/coordenacao/equipe'
     : '/coordenacao/cursos';
   private readonly injector = inject(Injector);
   private readonly form = viewChild(NgForm);
@@ -66,6 +68,17 @@ export class CatalogRegistration implements UnsavedChanges {
     moduleId: string;
   } | null>(null);
   kind: Registration['tipo'] = this.route.snapshot.data['kind'] ?? 'curso';
+  get registrationTitle(): string {
+    return (
+      {
+        curso: 'Novo curso',
+        modulo: 'Novo módulo',
+        licao: 'Nova lição',
+        professor: 'Novo professor',
+        coordenador: 'Novo coordenador',
+      } as const
+    )[this.kind];
+  }
   courseId = this.route.snapshot.queryParamMap.get('curso') ?? '';
   moduleId = this.route.snapshot.queryParamMap.get('modulo') ?? '';
   name = '';
@@ -73,7 +86,6 @@ export class CatalogRegistration implements UnsavedChanges {
   cpf = '';
   email = '';
   phone = '';
-  number: number | null = null;
   hours: number | null = null;
 
   constructor() {
@@ -88,7 +100,6 @@ export class CatalogRegistration implements UnsavedChanges {
             cpf: this.cpf,
             email: this.email,
             phone: this.phone,
-            number: this.number,
             hours: this.hours,
           }
         : null,
@@ -102,7 +113,6 @@ export class CatalogRegistration implements UnsavedChanges {
       this.cpf = draft.cpf;
       this.email = draft.email;
       this.phone = draft.phone;
-      this.number = draft.number;
       this.hours = draft.hours;
       afterNextRender(() => this.form()?.form.markAsDirty());
     }
@@ -159,7 +169,6 @@ export class CatalogRegistration implements UnsavedChanges {
       !this.name.trim() ||
       (this.kind === 'curso' && !this.area.trim()) ||
       (this.kind === 'professor' && !this.phone.trim()) ||
-      ((this.kind === 'modulo' || this.kind === 'licao') && !Number.isInteger(this.number)) ||
       (this.kind === 'curso' && !Number.isInteger(this.hours))
     ) {
       this.catalogError.set(true);
@@ -170,7 +179,6 @@ export class CatalogRegistration implements UnsavedChanges {
     }
     const nome = this.name.trim();
     const cursoId = this.courseId;
-    const numero = this.number ?? 0;
     const tipo = this.kind;
     const previousIds = new Set(this.catalog().cursos.map((course) => course.id));
     const previousModules = new Set(
@@ -182,10 +190,18 @@ export class CatalogRegistration implements UnsavedChanges {
         input = { tipo, nome, area: this.area, cargaHorariaTotal: this.hours ?? 0 };
         break;
       case 'modulo':
-        input = { tipo, nome, cursoId, numero };
+        input = { tipo, nome, cursoId, numero: nextModuleNumber(this.classes.course(cursoId)) };
         break;
       case 'licao':
-        input = { tipo, cursoId, moduloId: this.moduleId, titulo: nome, numero };
+        input = {
+          tipo,
+          cursoId,
+          moduloId: this.moduleId,
+          titulo: nome,
+          numero: nextLessonNumber(
+            this.classes.course(cursoId)?.modulos.find((module) => module.id === this.moduleId),
+          ),
+        };
         break;
       case 'professor':
         input = { tipo, nome, cpf: this.cpf, email: this.email, telefone: this.phone };

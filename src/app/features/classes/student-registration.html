@@ -97,7 +97,11 @@
                             >Informe um CEP com 8 dígitos.</small
                           >
                         }
-                        <app-feedback [message]="cepMessage()" [error]="true" (dismissed)="cepMessage.set('')" />
+                        <app-feedback
+                          [message]="cepMessage()"
+                          [error]="true"
+                          (dismissed)="cepMessage.set('')"
+                        />
                       </div>
                     } @else {
                       <label
@@ -139,7 +143,7 @@
                         ) {
                           <small class="field-error">{{
                             field.key === 'cpf'
-                              ? 'Informe um CPF com 11 dígitos.'
+                              ? 'Informe um CPF válido.'
                               : (form.controls.details.controls[field.key].errors | fieldError)
                           }}</small>
                         }

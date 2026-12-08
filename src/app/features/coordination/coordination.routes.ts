@@ -18,7 +18,6 @@ export const coordinationRoutes: Routes = [
         ['modulos', 'modulo'],
         ['licoes', 'licao'],
         ['professores', 'professor'],
-        ['equipe', 'coordenador'],
       ].flatMap(([path, kind]) => [
         {
           path,
@@ -34,8 +33,19 @@ export const coordinationRoutes: Routes = [
       ]),
       {
         path: 'cursos',
-        data: { kind: 'curso' },
-        loadComponent: () => import('./entity-list').then((m) => m.EntityList),
+        data: { section: 'cursos' },
+        loadComponent: () => import('./academic-catalog').then((m) => m.AcademicCatalog),
+      },
+      {
+        path: 'equipe',
+        data: { section: 'equipe' },
+        loadComponent: () => import('./academic-catalog').then((m) => m.AcademicCatalog),
+      },
+      {
+        path: 'equipe/novo',
+        data: { kind: 'coordenador' },
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./catalog-registration').then((m) => m.CatalogRegistration),
       },
       {
         path: 'cursos/novo',

@@ -10,6 +10,10 @@
 .academic-content > router-outlet {
   display: none;
 }
+.academic-content:has(app-course-wizard) {
+  align-content: stretch;
+  grid-template-rows: minmax(min-content, 1fr);
+}
 .context-tabs {
   display: flex;
   width: max-content;
@@ -17,4 +21,14 @@
 .context-tabs a {
   flex: none;
   white-space: nowrap;
+}
+@media (max-width: 48rem) {
+  .context-tabs {
+    display: flex;
+    width: max-content;
+  }
+  .context-tabs a {
+    flex-direction: row;
+    padding-inline: 0.75rem;
+  }
 }

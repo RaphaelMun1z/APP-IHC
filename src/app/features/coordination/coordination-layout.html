@@ -1,16 +1,20 @@
 <main class="app-page">
   <div class="context-tabs-scroll">
     <nav class="context-tabs" aria-label="Coordenação pedagógica">
-      @for (tab of tabs; track tab.path) {
-        <a
-          [routerLink]="tab.path"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: false }"
-          ariaCurrentWhenActive="page"
-          ><span class="material-symbols-outlined" aria-hidden="true">{{ tab.icon }}</span
-          >{{ tab.label }}</a
-        >
-      }
+      <a
+        routerLink="/coordenacao/cursos"
+        [class.active]="isCourses()"
+        [attr.aria-current]="isCourses() ? 'page' : null"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">school</span>Cursos
+      </a>
+      <a
+        routerLink="/coordenacao/equipe"
+        [class.active]="!isCourses()"
+        [attr.aria-current]="!isCourses() ? 'page' : null"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">groups</span>Equipe
+      </a>
     </nav>
   </div>
   <div class="surface content-scroll academic-content">
