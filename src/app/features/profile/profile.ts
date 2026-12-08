@@ -19,16 +19,19 @@ import {
   teacherProfileFieldMaxLength,
 } from '../../core/api/contracts';
 import { RequestState } from '../../core/api/request-state';
+import { confirmUnsavedChanges } from '../../core/navigation/unsaved-changes';
 import type { UnsavedChanges } from '../../core/navigation/unsaved-changes';
 import { Action } from '../../shared/ui/action';
 import { Feedback } from '../../shared/ui/feedback';
 import { FieldError } from '../../shared/ui/field-error';
+import { InputMask } from '../../shared/ui/input-mask';
+import { ConfirmDialogService } from '../../shared/ui/confirm-dialog.service';
 import { errorMessage } from '../../shared/utils/errors';
 import { requiredText } from '../../shared/utils/form-validators';
 
 @Component({
   selector: 'app-profile',
-  imports: [Action, Feedback, FieldError, ReactiveFormsModule, RouterLink],
+  imports: [Action, Feedback, FieldError, InputMask, ReactiveFormsModule, RouterLink],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +39,7 @@ import { requiredText } from '../../shared/utils/form-validators';
 export class Profile implements UnsavedChanges {
   readonly auth = inject(AuthService);
   private readonly injector = inject(Injector);
+  private readonly confirm = inject(ConfirmDialogService);
   private readonly editButton = viewChild<ElementRef<HTMLButtonElement>>('editButton');
   private readonly editField = viewChild<ElementRef<HTMLInputElement>>('editField');
   private readonly catalog = inject(CatalogStore).catalog;
@@ -91,7 +95,8 @@ export class Profile implements UnsavedChanges {
     afterNextRender(() => this.editField()?.nativeElement.focus(), { injector: this.injector });
   }
 
-  cancelEdit(): void {
+  async cancelEdit(): Promise<void> {
+    if (this.saving() || !(await confirmUnsavedChanges(this, this.confirm))) return;
     this.feedback.set(null);
     this.closeEditor();
   }

@@ -34,6 +34,8 @@
                 [type]="field.type"
                 [formControlName]="field.name"
                 [autocomplete]="field.autocomplete"
+                [appInputMask]="field.name === 'telefone' ? 'telefone' : null"
+                [attr.inputmode]="field.name === 'telefone' ? 'numeric' : null"
                 [maxlength]="maxLength"
                 [required]="field.name === 'nome'"
                 [readOnly]="saving()"

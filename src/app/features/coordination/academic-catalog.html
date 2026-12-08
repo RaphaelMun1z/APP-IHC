@@ -1,69 +1,131 @@
-<section>
+<section class="catalog-section">
   <app-list-header
     title="Cursos, módulos e lições"
-    [count]="courses().length"
+    [count]="filteredCourses().length"
     singular="curso"
     plural="cursos"
   />
-  @for (course of visibleCourses(); track course.id) {
-    <details>
-      <summary>{{ course.nome }}</summary>
-      <p>
-        {{ course.area || 'Área não informada' }} ·
-        {{
-          course.cargaHorariaTotal === undefined
-            ? 'Carga horária não informada'
-            : course.cargaHorariaTotal + ' h'
-        }}
-      </p>
-      @for (module of course.modulos; track module.id) {
-        <h3>{{ module.numero ? module.numero + '. ' : '' }}{{ module.nome }}</h3>
-        <ol>
-          @for (lesson of lessons(module); track $index) {
-            <li [value]="lesson.numero">{{ lesson.titulo }}</li>
+  <label class="catalog-search"
+    ><span>Buscar cursos, módulos ou lições</span>
+    <input
+      #courseQuery
+      type="search"
+      placeholder="Buscar no catálogo"
+      [value]="courseSearch()"
+      (input)="searchCourses(courseQuery.value)"
+    />
+  </label>
+  <div class="catalog-list">
+    @for (course of visibleCourses(); track course.id) {
+      <details class="catalog-course">
+        <summary>
+          <span class="material-symbols-outlined catalog-icon" aria-hidden="true">menu_book</span>
+          <span class="catalog-summary"
+            ><strong>{{ course.nome }}</strong
+            ><small
+              >{{ course.area || 'Área não informada' }} ·
+              {{
+                course.cargaHorariaTotal === undefined
+                  ? 'Carga horária não informada'
+                  : course.cargaHorariaTotal + ' h'
+              }}</small
+            ></span
+          >
+          <span class="material-symbols-outlined expand-icon" aria-hidden="true">expand_more</span>
+        </summary>
+        <div class="catalog-children">
+          @for (module of course.modulos; track module.id) {
+            <details class="catalog-module">
+              <summary>
+                <span class="material-symbols-outlined catalog-icon" aria-hidden="true"
+                  >folder_open</span
+                ><strong>{{ module.numero ? module.numero + '. ' : '' }}{{ module.nome }}</strong
+                ><span class="material-symbols-outlined expand-icon" aria-hidden="true"
+                  >expand_more</span
+                >
+              </summary>
+              <ol>
+                @for (lesson of lessons(module); track $index) {
+                  <li [value]="lesson.numero">{{ lesson.titulo }}</li>
+                } @empty {
+                  <li class="catalog-empty">Nenhuma lição cadastrada.</li>
+                }
+              </ol>
+            </details>
           } @empty {
-            <li>Nenhuma lição cadastrada.</li>
+            <p class="catalog-empty">Nenhum módulo cadastrado.</p>
           }
-        </ol>
-      } @empty {
-        <p>Nenhum módulo cadastrado.</p>
-      }
-    </details>
-  } @empty {
-    <p class="app-empty">Nenhum curso encontrado.</p>
+        </div>
+      </details>
+    } @empty {
+      <p class="app-empty">Nenhum curso encontrado.</p>
+    }
+  </div>
+  @if (filteredCourses().length > coursePaging.size()) {
+    <app-pagination
+      [total]="filteredCourses().length"
+      [page]="coursePaging.current()"
+      [size]="coursePaging.size()"
+      (pageChange)="coursePaging.page.set($event)"
+      (sizeChange)="coursePaging.resize($event)"
+    />
   }
-  <app-pagination
-    [total]="courses().length"
-    [page]="coursePaging.current()"
-    [size]="coursePaging.size()"
-    (pageChange)="coursePaging.page.set($event)"
-    (sizeChange)="coursePaging.resize($event)"
-  />
 </section>
-<section>
+<section class="catalog-section">
   <app-list-header
     title="Equipe pedagógica"
-    [count]="people().length"
+    [count]="filteredPeople().length"
     singular="pessoa"
     plural="pessoas"
   />
-  @for (person of visiblePeople(); track person.role + person.id) {
-    <details>
-      <summary>{{ person.nome }} · {{ person.role }}</summary>
-      <p>E-mail: {{ person.email || 'Não informado' }}</p>
-      <p>CPF: {{ person.cpf || 'Não informado' }}</p>
-      @if (person.role === 'Professor') {
-        <p>Telefone: {{ person.telefone || 'Não informado' }}</p>
-      }
-    </details>
-  } @empty {
-    <p class="app-empty">Nenhuma pessoa encontrada.</p>
+  <label class="catalog-search"
+    ><span>Buscar pessoas</span>
+    <input
+      #peopleQuery
+      type="search"
+      placeholder="Buscar por nome, perfil ou e-mail"
+      [value]="peopleSearch()"
+      (input)="searchPeople(peopleQuery.value)"
+    />
+  </label>
+  <div class="catalog-list">
+    @for (person of visiblePeople(); track person.role + person.id) {
+      <details class="catalog-person">
+        <summary>
+          <span class="material-symbols-outlined catalog-icon" aria-hidden="true">person</span
+          ><span class="catalog-summary"
+            ><strong>{{ person.nome }}</strong
+            ><small>{{ person.role }}</small></span
+          ><span class="material-symbols-outlined expand-icon" aria-hidden="true">expand_more</span>
+        </summary>
+        <dl class="person-details">
+          <div>
+            <dt>E-mail</dt>
+            <dd>{{ person.email || 'Não informado' }}</dd>
+          </div>
+          <div>
+            <dt>CPF</dt>
+            <dd>{{ person.cpf || 'Não informado' }}</dd>
+          </div>
+          @if (person.role === 'Professor') {
+            <div>
+              <dt>Telefone</dt>
+              <dd>{{ person.telefone || 'Não informado' }}</dd>
+            </div>
+          }
+        </dl>
+      </details>
+    } @empty {
+      <p class="app-empty">Nenhuma pessoa encontrada.</p>
+    }
+  </div>
+  @if (filteredPeople().length > peoplePaging.size()) {
+    <app-pagination
+      [total]="filteredPeople().length"
+      [page]="peoplePaging.current()"
+      [size]="peoplePaging.size()"
+      (pageChange)="peoplePaging.page.set($event)"
+      (sizeChange)="peoplePaging.resize($event)"
+    />
   }
-  <app-pagination
-    [total]="people().length"
-    [page]="peoplePaging.current()"
-    [size]="peoplePaging.size()"
-    (pageChange)="peoplePaging.page.set($event)"
-    (sizeChange)="peoplePaging.resize($event)"
-  />
 </section>

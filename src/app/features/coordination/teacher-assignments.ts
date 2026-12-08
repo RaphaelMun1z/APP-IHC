@@ -27,6 +27,13 @@ export class TeacherAssignments implements UnsavedChanges {
   readonly classId = signal('');
   readonly group = computed(() => this.classes.get(this.classId()));
   readonly selected = signal<readonly string[]>([]);
+  readonly teacherSearch = signal('');
+  readonly visibleTeachers = computed(() => {
+    const query = this.teacherSearch().trim().toLocaleLowerCase('pt-BR');
+    return this.catalog().professores.filter((teacher) =>
+      teacher.nome.toLocaleLowerCase('pt-BR').includes(query),
+    );
+  });
   readonly assignmentMessage = signal('');
   readonly assignmentError = signal(false);
 

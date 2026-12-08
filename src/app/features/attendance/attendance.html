@@ -139,49 +139,53 @@
                 @for (column of columns(); track column.date) {
                   @let currentMark = mark(student.id, column.date);
                   <td [class.today-column]="column.isToday">
-                    <button
-                      type="button"
-                      class="attendance-mark"
-                      [class.present]="currentMark === 'presente'"
-                      [class.absent]="
-                        currentMark === 'falta' || !!(currentMark && currentMark !== 'presente')
-                      "
-                      [class.justified]="
-                        currentMark && currentMark !== 'presente' && currentMark !== 'falta'
-                      "
-                      [disabled]="!canEdit(column.date) || !group()?.ativa || requests.saving()"
-                      [attr.aria-label]="
-                        student.nome + ', ' + column.date + ': ' + label(currentMark)
-                      "
-                      (click)="cycle(student.id, column.date)"
-                    >
-                      {{ currentMark === 'presente' ? 'P' : currentMark ? 'F' : '—' }}
-                    </button>
-                    @if (currentMark && currentMark !== 'presente') {
+                    <div class="attendance-cell">
                       <button
                         type="button"
-                        class="attendance-justify"
-                        [class.justified]="currentMark !== 'falta'"
-                        [disabled]="
-                          currentMark === 'falta' &&
-                          (!canEdit(column.date) || !group()?.ativa || requests.saving())
+                        class="attendance-mark"
+                        [class.present]="currentMark === 'presente'"
+                        [class.absent]="
+                          currentMark === 'falta' || !!(currentMark && currentMark !== 'presente')
                         "
+                        [class.justified]="
+                          currentMark && currentMark !== 'presente' && currentMark !== 'falta'
+                        "
+                        [disabled]="!canEdit(column.date) || !group()?.ativa || requests.saving()"
                         [attr.aria-label]="
-                          (currentMark === 'falta'
-                            ? 'Justificar falta de '
-                            : 'Editar justificativa de ') +
-                          student.nome +
-                          ' em ' +
-                          formatDate(column.date)
+                          student.nome + ', ' + column.date + ': ' + label(currentMark)
                         "
-                        [title]="currentMark === 'falta' ? 'Justificar falta' : 'Falta justificada'"
-                        (click)="openJustification(student.id, student.nome, column.date)"
+                        (click)="cycle(student.id, column.date)"
                       >
-                        <span class="material-symbols-outlined" aria-hidden="true">{{
-                          currentMark === 'falta' ? 'edit_note' : 'description'
-                        }}</span>
+                        {{ currentMark === 'presente' ? 'P' : currentMark ? 'F' : '—' }}
                       </button>
-                    }
+                      @if (currentMark && currentMark !== 'presente') {
+                        <button
+                          type="button"
+                          class="attendance-justify"
+                          [class.justified]="currentMark !== 'falta'"
+                          [disabled]="
+                            currentMark === 'falta' &&
+                            (!canEdit(column.date) || !group()?.ativa || requests.saving())
+                          "
+                          [attr.aria-label]="
+                            (currentMark === 'falta'
+                              ? 'Justificar falta de '
+                              : 'Editar justificativa de ') +
+                            student.nome +
+                            ' em ' +
+                            formatDate(column.date)
+                          "
+                          [title]="
+                            currentMark === 'falta' ? 'Justificar falta' : 'Falta justificada'
+                          "
+                          (click)="openJustification(student.id, student.nome, column.date)"
+                        >
+                          <span class="material-symbols-outlined" aria-hidden="true">{{
+                            currentMark === 'falta' ? 'edit_note' : 'description'
+                          }}</span>
+                        </button>
+                      }
+                    </div>
                   </td>
                 }
                 <td class="summary-column">{{ absenceCounts()[student.id] ?? 0 }}</td>
@@ -226,9 +230,9 @@
     ></textarea>
   </label>
   @if (canEdit(justificationTarget()?.date ?? '') && group()?.ativa) {
-    <p>Salve a chamada para registrar a justificativa.</p>
+    <p class="justification-hint">Salve a chamada para registrar a justificativa.</p>
   }
-  <div class="app-actions">
+  <div class="justification-actions">
     <button class="app-button" type="button" (click)="justificationTarget.set(null)">
       Cancelar
     </button>

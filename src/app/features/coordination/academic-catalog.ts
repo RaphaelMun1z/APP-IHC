@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CatalogStore } from '../../academic/catalog.store';
 import type { CourseModule } from '../../domain/models';
 import { ListHeader } from '../../shared/ui/list-header';
@@ -29,8 +29,39 @@ export class AcademicCatalog {
       telefone: '',
     })),
   ]);
-  readonly coursePaging = new TablePage(() => this.courses().length);
-  readonly visibleCourses = computed(() => this.coursePaging.slice(this.courses()));
-  readonly peoplePaging = new TablePage(() => this.people().length);
-  readonly visiblePeople = computed(() => this.peoplePaging.slice(this.people()));
+  readonly courseSearch = signal('');
+  readonly peopleSearch = signal('');
+  readonly filteredCourses = computed(() => {
+    const query = this.courseSearch().trim().toLocaleLowerCase('pt-BR');
+    return this.courses().filter((course) =>
+      [
+        course.nome,
+        course.area ?? '',
+        ...course.modulos.flatMap((module) => [
+          module.nome,
+          ...this.lessons(module).map((lesson) => lesson.titulo),
+        ]),
+      ].some((value) => value.toLocaleLowerCase('pt-BR').includes(query)),
+    );
+  });
+  readonly filteredPeople = computed(() => {
+    const query = this.peopleSearch().trim().toLocaleLowerCase('pt-BR');
+    return this.people().filter((person) =>
+      [person.nome, person.role, person.email ?? ''].some((value) =>
+        value.toLocaleLowerCase('pt-BR').includes(query),
+      ),
+    );
+  });
+  readonly coursePaging = new TablePage(() => this.filteredCourses().length);
+  readonly visibleCourses = computed(() => this.coursePaging.slice(this.filteredCourses()));
+  readonly peoplePaging = new TablePage(() => this.filteredPeople().length);
+  readonly visiblePeople = computed(() => this.peoplePaging.slice(this.filteredPeople()));
+  searchCourses(value: string): void {
+    this.courseSearch.set(value);
+    this.coursePaging.page.set(1);
+  }
+  searchPeople(value: string): void {
+    this.peopleSearch.set(value);
+    this.peoplePaging.page.set(1);
+  }
 }

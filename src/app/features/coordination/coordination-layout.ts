@@ -11,8 +11,8 @@ import { RouteMotion } from '../../core/navigation/route-motion';
 })
 export class CoordinationLayout {
   readonly tabs = [
-    { path: '/coordenacao', label: 'Catálogo' },
-    { path: '/coordenacao/cadastros', label: 'Cadastros' },
-    { path: '/coordenacao/vinculos', label: 'Vínculos' },
+    { path: '/coordenacao', label: 'Catálogo', icon: 'menu_book' },
+    { path: '/coordenacao/cadastros', label: 'Cadastros', icon: 'person_add' },
+    { path: '/coordenacao/vinculos', label: 'Vínculos', icon: 'link' },
   ];
 }

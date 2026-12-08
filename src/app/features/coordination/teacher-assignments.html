@@ -1,4 +1,8 @@
 <section class="form-wizard-panel form-grid">
+  <header class="coordination-heading form-grid-wide">
+    <h2>Professores por turma</h2>
+    <p>Selecione a turma e os professores vinculados.</p>
+  </header>
   <label class="field"
     ><span>Turma <span class="required-mark" aria-hidden="true">*</span></span>
     <select
@@ -14,12 +18,21 @@
     </select>
   </label>
   @if (group()) {
+    <label class="field"
+      ><span>Buscar professor</span
+      ><input
+        #teacherQuery
+        type="search"
+        placeholder="Buscar por nome"
+        [value]="teacherSearch()"
+        (input)="teacherSearch.set(teacherQuery.value)"
+    /></label>
     <fieldset class="form-wizard-choice">
       <legend>
         Professores vinculados <span class="required-mark" aria-hidden="true">*</span>
       </legend>
       <div class="form-wizard-option-list">
-        @for (teacher of catalog().professores; track teacher.id) {
+        @for (teacher of visibleTeachers(); track teacher.id) {
           <label class="form-wizard-option">
             <input
               type="checkbox"
@@ -29,6 +42,8 @@
             />
             <span>{{ teacher.nome }}</span>
           </label>
+        } @empty {
+          <p class="coordination-empty">Nenhum professor encontrado.</p>
         }
       </div>
     </fieldset>

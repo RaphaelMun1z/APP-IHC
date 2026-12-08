@@ -117,6 +117,11 @@ test('professor edita o perfil, mantém o rascunho após falha e recupera os dad
   await expect(name).toBeFocused();
   await name.fill('Nome descartado');
   await profile.getByRole('button', { name: 'Cancelar' }).click();
+  const dialog = page.getByRole('alertdialog', { name: 'Alterações não salvas' });
+  await dialog.getByRole('button', { name: 'Continuar editando' }).click();
+  await expect(name).toHaveValue('Nome descartado');
+  await profile.getByRole('button', { name: 'Cancelar' }).click();
+  await dialog.getByRole('button', { name: 'Sair sem salvar' }).click();
   await expect(heading).toHaveText('João Batista');
 
   await edit.click();
@@ -125,7 +130,8 @@ test('professor edita o perfil, mantém o rascunho após falha e recupera os dad
   await save.click();
   await expect(profile.getByText('Informe um e-mail válido.')).toBeVisible();
   await email.fill('Joao.Silva@example.invalid');
-  await phone.fill('(34) 99999-0101');
+  await phone.fill('34999990101');
+  await expect(phone).toHaveValue('(34) 99999-0101');
   await page.evaluate(() => {
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key: string, value: string) {
